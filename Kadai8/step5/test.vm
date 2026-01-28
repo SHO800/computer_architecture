@@ -1,0 +1,22 @@
+// Step5 test: 統合テスト（算術・メモリアクセス）
+push constant 10
+push constant 20
+add
+pop local 0
+
+push constant 5
+push constant 3
+sub
+pop static 0
+
+push local 0
+push static 0
+add
+
+
+
+
+
+
+
+

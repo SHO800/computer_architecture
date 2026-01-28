@@ -1,0 +1,90 @@
+// This file is part of www.nand2tetris.org
+// and the book "The Elements of Computing Systems"
+// by Nisan and Schocken, MIT Press.
+// File name: projects/08/ProgramFlow/BasicLoop/BasicLoop.vm
+
+// Computes the sum 1 + 2 + ... + argument[0] and pushes the 
+// result onto the stack. Argument[0] is initialized by the test 
+// script before this code starts running.
+
+// --- n を argument[0] にセット（呼び出し元が無いので自分で入れる）---
+// argument[0] = 10;
+
+push constant 10
+// スタックに 10 を積む
+//stack
+//┌───────┐
+//│  10          │ ← スタックトップ
+//├───────┤
+//│              │
+//└───────┘
+pop argument 0
+//スタックの一番上を取り出して argument[0] に書き込め という命令
+//実行の流れ
+//スタックトップから値を取り出す（10）
+//argument セグメントの 0 番目に書く
+//（pop 前）
+//
+//stack            argument
+//┌───────┐        ┌───────┐
+//│  10          │        │   ?          │ ← argument[0]
+//├───────┤        └───────┘
+//│              │
+//└───────┘
+//（pop 後）
+//
+//stack            argument
+//┌───────┐        ┌───────┐
+//│              │        │  10          │ ← argument[0]
+//└───────┘        └───────┘
+//VM には 代入命令が存在しない。
+//VM ができるのは、この2つだけ：
+// push：メモリ → スタック
+// pop ：スタック → メモリ
+// だから 代入は必ず pop
+
+////////////////////////////////////////////////////////
+push constant 0        // 0 をスタックに積む（sum の初期値を作る）
+pop local 0            // スタックトップ(0)を local[0] に保存 → sum = 0
+
+label LOOP_START       // ループの開始位置に名前を付ける（ジャンプ先の目印）
+
+push argument 0        // counter (=argument[0]) をスタックに積む（計算材料1）
+push local 0           // sum (=local[0]) をスタックに積む（計算材料2）
+add                    // 2つをpopして加算し、結果をpush → (counter + sum) がスタックに残る
+pop local 0            // その結果を local[0] に保存 → sum = sum + counter
+
+push argument 0        // counter をスタックに積む（counter を 1 減らす準備）
+push constant 1        // 1 をスタックに積む（減算の相手）
+sub                    // (counter - 1) を計算してスタックに残す
+pop argument 0         // 計算結果を argument[0] に保存 → counter--
+
+push argument 0        // 更新後の counter をスタックに積む（条件判定に使う）
+if-goto LOOP_START     // スタックトップをpopし、それが 0 でなければ LOOP_START にジャンプ
+                       // つまり counter != 0 の間ループ（counter>0 を想定した使い方）
+
+push local 0           // ループ終了後、sum をスタックに積む（最終結果を stack top に残す）
+//////////////////////////////////////////////
+//counter を 1 ずつ減らしながら、その値を sum に足し続ける
+//## 処理の流れを式で書くと
+//初期状態（例：n = 3）
+//counter = 3
+//sum = 0
+//
+//ループごとに：
+//
+//sum = sum + counter
+//counter = counter - 1
+//
+//これを `counter > 0` の間くり返す。
+//実際に起きている足し算
+//sum = 0
+//sum = 0 + 3  -> 3
+//sum = 3 + 2  -> 5
+//sum = 5 + 1  -> 6
+//C言語で書くと
+//int sum = 0;
+//while (counter > 0) {
+//    sum += counter;
+//    counter--;
+//}

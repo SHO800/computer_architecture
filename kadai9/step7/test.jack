@@ -1,0 +1,19 @@
+// Step7 test: 構文解析の完成
+class Main {
+    function void main() {
+        var int a;
+        let a = 2;
+        do Output.printInt(a);
+        do Output.println();
+        return;
+    }
+}
+
+
+
+
+
+
+
+
+

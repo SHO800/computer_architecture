@@ -96,3 +96,30 @@ step5_assembler_skeleton.pyで生成したhackファイルが正しいか確認�
    - 原因: 16ではなく0から開始してしまう
    - 対処: _next_variable_address = 16で初期化
 
+【diff (PowerShell)】
+> diff Add.asm ..\..\ref_asm_and_hack\Add.asm
+
+InputObject                    SideIndicator
+-----------                    -------------
+..\..\ref_asm_and_hack\Add.asm =>
+Add.asm                        <=
+
+
+> diff Max.asm ..\..\ref_asm_and_hack\Max.asm
+
+InputObject                    SideIndicator
+-----------                    -------------
+..\..\ref_asm_and_hack\Max.asm =>
+Max.asm                        <=
+
+
+> diff Pong.asm ..\..\ref_asm_and_hack\Pong.asm
+
+InputObject                     SideIndicator
+-----------                     -------------
+..\..\ref_asm_and_hack\Pong.asm =>
+Pong.asm                        <=
+
+
+
+→ 全て一致.

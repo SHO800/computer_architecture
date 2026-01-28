@@ -1,0 +1,19 @@
+// Step4 test: クラスとサブルーチンの構文解析
+class Main {
+    static int x;
+    field int y;
+    
+    function void main() {
+        var int a;
+        return;
+    }
+}
+
+
+
+
+
+
+
+
+

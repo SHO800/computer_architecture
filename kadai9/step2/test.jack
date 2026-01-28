@@ -1,0 +1,18 @@
+// Step2 test: コメント処理のテスト
+class Main {
+    function void main() {
+        var int a;
+        /* ブロックコメントのテスト */
+        let a = 2;  // 行コメントのテスト
+        return;
+    }
+}
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,30 @@
+// Step6 test: 文の構文解析
+class Main {
+    function void main() {
+        var int i, sum;
+        let i = 0;
+        let sum = 0;
+        
+        while (i < 5) {
+            let sum = sum + i;
+            let i = i + 1;
+        }
+        
+        if (sum = 10) {
+            let sum = sum + 1;
+        } else {
+            let sum = sum - 1;
+        }
+        
+        return;
+    }
+}
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,12 @@
+// Step6 test: step5の機能 + label, goto, if-goto
+push constant 5
+push constant 1
+sub
+pop local 0
+label LOOP
+push local 0
+push constant 0
+gt
+if-goto LOOP
+label END
+goto END

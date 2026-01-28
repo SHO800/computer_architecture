@@ -1,0 +1,13 @@
+// Step9 test: step8の機能 + return
+function Main.test 0
+push constant 10
+push constant 20
+call Simple.add 2
+pop local 0
+return
+
+function Simple.add 2
+push argument 0
+push argument 1
+add
+return

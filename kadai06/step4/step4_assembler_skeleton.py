@@ -25,12 +25,11 @@ def a_value_to_binary(value: int) -> str:
     A命令の数値 (0〜32767) を 16ビット2進数に変換する
     """
     # TODO: 範囲チェック
-    # if value < 0 or value > 32767:
-    #     print("Error: A命令の値が範囲外です:", value)
-    #     sys.exit(1)
-    # lower_15 = format(value, "?????")
-    # return "?" + lower_15
-    return "0000000000000000"  # 仮
+    if value < 0 or value > 32767:
+        print("Error: A命令の値が範囲外です:", value)
+        sys.exit(1)
+    lower_15 = format(value, "015b")
+    return "0" + lower_15
 
 def first_pass(input_path: Path, symtab: SymbolTable) -> None:
     """
@@ -40,20 +39,20 @@ def first_pass(input_path: Path, symtab: SymbolTable) -> None:
         - A/C命令を見つけたら rom_address += 1
     """
     parser = Parser(input_path)
-    # rom_address = 0
+    rom_address = 0
 
-    # while parser.has_more_commands():
-    #     parser.advance()
-    #     ctype = parser.command_type()
-    #
-    #     if ctype == "L":
-    #         # (XXX) の XXX を取り出して、現在の rom_address を登録
-    #         symbol = parser.symbol()
-    #         # symtab.add_entry(    ,      )
-    #     else:
-    #         # A or C 命令なら、実際の命令が1つ増える
-    #         # rom_address += ?
-    #         pass
+    while parser.has_more_commands():
+        parser.advance()  # アセンブリファイルの次の行を読む
+        ctype = parser.command_type()
+
+        if ctype == "L":
+            # (XXX) の XXX を取り出して、現在の rom_address を登録
+            symbol = parser.symbol()
+            symtab.add_entry(symbol, rom_address)
+        else:
+            # A or C 命令なら、実際の命令が1つ増える
+            rom_address += 1
+            pass
 
     # optional: print で中身を確認してもよい（授業用）
     # print("[DEBUG] symtab after first_pass:", symtab._table)
@@ -70,39 +69,38 @@ def second_pass(input_path: Path, symtab: SymbolTable, output_path: Path) -> Non
     parser = Parser(input_path)
 
     with output_path.open("w", encoding="utf-8") as fout:
-        # while parser.has_more_commands():
-        #     parser.advance()
-        #     ctype = parser.command_type()
-        #
-        #     if ctype == "A":
-        #         symbol = parser.symbol()
-        #         if symbol.isdigit():
-        #             value = int(symbol)
-        #         else:
-        #             # ラベルシンボルとして SymbolTable から取得
-        #             # value = symtab.get_address(   )
-        #             # （存在しない場合はエラーにする想定）
-        #             pass
-        #
-        #         code_bits = a_value_to_binary(value)
-        #         fout.write(code_bits + "\n")
-        #
-        #     elif ctype == "C":
-        #         dest_mnemonic = parser.dest()
-        #         comp_mnemonic = parser.comp()
-        #         jump_mnemonic = parser.jump()
-        #
-        #         dest_bits = code.dest(dest_mnemonic)
-        #         comp_bits = code.comp(comp_mnemonic)
-        #         jump_bits = code.jump(jump_mnemonic)
-        #
-        #         machine_code = "111" + comp_bits + dest_bits + jump_bits
-        #         fout.write(machine_code + "\n")
-        #
-        #     elif ctype == "L":
-        #         # ラベル命令は出力しない
-        #         continue
-        pass
+        while parser.has_more_commands():
+            parser.advance()
+            ctype = parser.command_type()
+
+            if ctype == "A":
+                symbol = parser.symbol() # @以降の文字列をsymbolにとり 
+                if symbol.isdigit():  # 数字だったならそのまま int に変換して入れる
+                    value = int(symbol)
+                else:  # 文字列だったなら
+                    # ラベルシンボルとして SymbolTable から取得
+                    value = symtab.get_address(symbol)
+                    # （存在しない場合はエラーにする想定）
+
+                code_bits = a_value_to_binary(value)
+                fout.write(code_bits + "\n")
+
+            elif ctype == "C":
+                dest_mnemonic = parser.dest()
+                comp_mnemonic = parser.comp()
+                jump_mnemonic = parser.jump()
+
+                dest_bits = code.dest(dest_mnemonic)
+                comp_bits = code.comp(comp_mnemonic)
+                jump_bits = code.jump(jump_mnemonic)
+
+                machine_code = "111" + comp_bits + dest_bits + jump_bits
+                fout.write(machine_code + "\n")
+
+            elif ctype == "L":
+                # ラベル命令は出力しない
+                continue
+
 
 def main():
     if len(sys.argv) != 2:

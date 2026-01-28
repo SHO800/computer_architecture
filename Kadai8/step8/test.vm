@@ -1,0 +1,14 @@
+// Step8 test: step7の機能 + call
+function Main.test 0
+push constant 7
+push constant 5
+call Simple.add 2
+pop local 0
+label END
+goto END
+
+function Simple.add 2
+push argument 0
+push argument 1
+add
+pop local 0

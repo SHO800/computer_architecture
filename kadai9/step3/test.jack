@@ -1,0 +1,18 @@
+// Step3 test: 文字列定数のテスト
+class Main {
+    function void main() {
+        var String s;
+        let s = "Hello, World!";
+        do Output.printString(s);
+        return;
+    }
+}
+
+
+
+
+
+
+
+
+

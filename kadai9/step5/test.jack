@@ -1,0 +1,19 @@
+// Step5 test: 式の構文解析
+class Main {
+    function void main() {
+        var int a, b, c;
+        let a = 2;
+        let b = 3;
+        let c = a + b * 2;
+        return;
+    }
+}
+
+
+
+
+
+
+
+
+

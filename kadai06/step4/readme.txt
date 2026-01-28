@@ -54,3 +54,11 @@ step4_assembler_skeleton.pyで生成したhackファイルが正しいか確認�
  ファイル test.hack と TEST_CORRECT.HACK を比較しています
  FC: 相違点は検出されませんでした
 
+【diff(powershell)】
+> diff test.hack test_correct.hack
+
+InputObject       SideIndicator
+-----------       -------------
+test_correct.hack =>
+test.hack         <=
+

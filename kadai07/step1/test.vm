@@ -1,0 +1,7 @@
+// SimpleConst test
+push constant 7
+push constant 0
+push constant 123
+
+
+

@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from parser import Parser
-import code_answer as code
+import code_skeleton as code
 
 def a_command_to_binary(symbol: str) -> str:
     """
@@ -62,9 +62,9 @@ def main():
                 # "111" + comp(7bit) + dest(3bit) + jump(3bit)
                 machine_code = "111" + comp_bits + dest_bits + jump_bits
                 fout.write(machine_code + "\n")
-
+                
     print(f"[Step3] C命令対応アセンブラの出力を {output_path} に書き出しました")
-
+    
 if __name__ == "__main__":
     main()
 

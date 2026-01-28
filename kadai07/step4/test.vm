@@ -1,0 +1,14 @@
+// Step4 test: temp, pointer, static
+push constant 3
+pop temp 5
+push temp 5
+
+push constant 1
+pop pointer 0   // THIS = 1
+push pointer 0
+
+push constant 99
+pop static 3
+push static 3
+
+

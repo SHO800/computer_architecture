@@ -1,0 +1,14 @@
+// Step7 test: step6の機能 + function
+function Simple.add 2
+push constant 10
+push constant 20
+add
+pop local 0
+label LOOP
+push local 0
+push constant 0
+gt
+if-goto LOOP
+function Test.func 0
+push constant 5
+pop local 0
