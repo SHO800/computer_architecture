@@ -249,9 +249,11 @@ class CodeWriter:
         self._w(f"({func_name})")
 
         for _ in range(n_locals):
-            self._w("@0")
-            self._w("D=A")
-            self.push_d()
+            # self._w("@0")
+            # self._w("D=A")
+            # self.push_d()
+            self.write_push_constant(0)
+            
 
     def write_call(self, func_name: str, n_args: int):
         """call コマンド: 関数を呼び出す"""
@@ -264,39 +266,57 @@ class CodeWriter:
         # 8. goto function（関数にジャンプ）
         # 9. return label を定義（関数から戻った後に実行される位置）
         # ヒント: call_counter をインクリメントすることを忘れずに
+        
+        
+        #1. 戻りアドレスをpush
+        # self._w(f"@{func_name}$ret.{self.call_counter}")
         self._w(f"@{func_name}$ret.{self.call_counter}")
         self._w("D=A")
         self.push_d()
+    
         
+        #2. 呼び出し元のLCLをpush
         self._w("@LCL")
         self._w("D=M")
         self.push_d()
+        
+        #3. 呼び出し元のARGをpush
         self._w("@ARG")
         self._w("D=M")
         self.push_d()
+
+        #4. 呼び出し元のTHISをpush
         self._w("@THIS")
         self._w("D=M")
         self.push_d()
+        
+        #5. 呼び出し元のTHATをpush
         self._w("@THAT")
         self._w("D=M")
         self.push_d()
         
-        self.write_arithmetic()
-        self._w("@SP")
-        self._w("D=M")
-        self._w("@2")
-        self._w("D=D-A")
-        self._w("@5")
-        self._w("D=D-A")
-        self._w("@ARG")
-        self._w("M=D")
-        self._w("@SP")
-        self._w("D=M")
-        self._w("@LCL")
-        self._w("M=D")
+        #6. ARG = SP - nArgs - 5 
+        # Dをスタックの先頭にし
+        self._w("@SP")  # A = SP
+        self._w("D=M")  # D = M[SP]
         
-        self.write_goto(func_name)
-        # self.write_function(func_name, n_args)
+        self._w(f"@{n_args}")  # A = nArgs
+        self._w("D=D-A") # D = スタックの先頭-nArgs
+        self._w("@5")  # A = 5
+        self._w("D=D-A")  # D = (スタックの先頭-nArgs)-5
+    
+        self._w("@ARG")  # A = ARG
+        self._w("M=D")  # M[ARG] = (スタックの先頭 - nArgs - 5)
+        
+        self._w("@SP")  # A = SP
+        self._w("D=M")  # D = スタックの先頭
+        self._w("@LCL")  # A = LCL 
+        self._w("M=D")  # M[LCL] = 
+        
+         
+        self._w(f"@{func_name}")  # A = func_name
+        self._w("0;JMP")
+        self._w(f"({func_name}$ret.{self.call_counter})")
         
         self.call_counter += 1
         

@@ -300,7 +300,76 @@ class CodeWriter:
         # 8. LCL = *(FRAME - 4)（呼び出し元のLCLを復元）
         # 9. goto RET（戻りアドレスにジャンプ）
         # ヒント: R13とR14を一時保存用レジスタとして使用
-        pass  # TODO
+        
+        
+        #1. R13 = LCL
+        self._w("@LCL")
+        self._w("D=M")  # D = M[LCL]
+        self._w("@R13")  # A = R13
+        self._w("M=D")  # M[R13] = M[LCL]  (D=FRAME=LCL)
+        
+        #2. R14 = *(FRAME - 5)  (FRAME-5の値)
+        self._w("@5")  # A = 5
+        self._w("A=D-A")  # A = FRAME - 5
+        self._w("D=M")  # D = M[FRAME - 5] = *(FRAME - 5)
+        self._w("@R14")  # A = R14
+        self._w("M=D")  # M[R14] = (M[R13] - 5)
+        
+        
+        #3. *ARG = pop()
+        self.pop_to_d()
+        self._w("@ARG")
+        self._w("A=M")  # M[ARG] ARGの値(=ARGが指すポインタ)をAに代入
+        self._w("M=D")  # ARGの実体の場所にD(popしたもの)を代入
+        
+        #4. SP = ARG + 1
+        self._w("@ARG")
+        self._w("D=M+1")
+        self._w("@SP")
+        self._w("M=D")
+        
+        #5. THAT = *(FRAME - 1)
+        self._w("@R13")  
+        self._w("D=M-1")  # D = M[R13] - 1
+        self._w("A=D")  # A = M[R13] - 1  # AはR13が指す場所-1の場所のアドレス
+        self._w("D=M")  # D = M[R13 - 1]  # DにR13が指す場所-1の場所の値を入れる
+        self._w("@THAT")  # A = THAT
+        self._w("M=D")  # M[THAT] = (M[R13] - 1)
+        
+        
+        #6. THIS = *(FRAME - 2)
+        self._w("@R13")
+        self._w("D=M")  # D = M[R13]
+        self._w("@2")  # A = 2
+        self._w("A=D-A")  # A = M[R13] - 2
+        self._w("D=M")  # D = M[R13 - 2]  # DにR13が指す場所-2の場所の値を入れる
+        self._w("@THIS")  # A = THIS
+        self._w("M=D")  # M[THIS] = (M[R13] - 2)
+        
+        #7. ARG = *(FRAME - 3)
+        self._w("@R13")
+        self._w("D=M")  # D = M[R13]
+        self._w("@3")  # A = 3
+        self._w("A=D-A")  # A = M[R13] - 3
+        self._w("D=M")  # D = M[R13 - 3]  # DにR13が指す場所-2の場所の値を入れる
+        self._w("@ARG")  # A = THIS
+        self._w("M=D")  # M[THIS] = (M[R13] - 3)
+        
+        #8. LCL = *(FRAME - 4)
+        self._w("@R13")
+        self._w("D=M")
+        self._w("@4")
+        self._w("A=D-A")
+        self._w("D=M")
+        self._w("@LCL")
+        self._w("M=D")
+        
+        #9. goto RET
+        self._w("@R14")
+        self._w("A=M")
+        self._w("0;JMP")
+        
+
 
     def close(self):
         if self.out and not self.out.closed:

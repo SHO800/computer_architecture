@@ -35,3 +35,11 @@ Sys.asm が生成されます（複数のVMファイルが1つのアセンブリ
   diff Sys.asm Sys.asm.expected
 
 正解ファイルと一致していれば、実装は正しく動作しています。
+
+【検証】
+> cmd /c fc "Sys.asm" "Sys.asm.expected"
+ 
+Comparing files Sys.asm and SYS.ASM.EXPECTED
+FC: no differences encountered
+
+→ OK

@@ -1,0 +1,45 @@
+// Step11 test: 関数呼び出しのコード生成
+// 3種類のサブルーチン呼び出しをテスト：
+// 1. 静的メソッド呼び出し：ClassName.method() - Output.printInt()
+// 2. メソッド呼び出し：obj.method() - str.length()（field変数のメソッド）
+// 3. 関数呼び出し：method() - helper()（同じクラス内の関数）
+
+class Main {
+    field String str;  // メソッド呼び出しのテスト用
+    
+    function void main() {
+        var int a;
+        let a = 2;
+        
+        // 1. 静的メソッド呼び出し：ClassName.method()
+        // Outputはクラス名で、SymbolTableに存在しないため静的メソッド呼び出しとして扱われる
+        do Output.printInt(a);
+        do Output.println();
+        
+        // 2. メソッド呼び出し：obj.method()
+        // strはfield変数で、SymbolTableに存在するためメソッド呼び出しとして扱われる
+        // （注：実際に動作するにはstrにオブジェクトを代入する必要があるが、Step11ではnewが未実装のため構文のみテスト）
+        do str.length();
+        
+        // 3. 関数呼び出し：同じクラス内の関数
+        // helperは同じクラス内の関数で、function内から呼ぶためthis（argument 0）を渡す
+        do helper(a);
+        
+        return;
+    }
+    
+    // 同じクラス内の関数（関数呼び出しのテスト用）
+    function void helper(int x) {
+        do Output.printInt(x);
+        return;
+    }
+}
+
+
+
+
+
+
+
+
+

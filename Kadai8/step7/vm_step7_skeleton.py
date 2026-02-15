@@ -256,9 +256,7 @@ class CodeWriter:
         self.current_function = func_name
         self._w(f"({func_name})")
         for i in range(n_locals):
-            self._w("@0")
-            self._w("D=A")
-            self.push_d()
+            self.write_push_constant(0)
         
         
 

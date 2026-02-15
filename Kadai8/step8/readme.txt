@@ -34,3 +34,13 @@ test.asm が生成されます（callコマンドがアセンブリコードに�
   diff test.asm test.asm.expected
 
 正解ファイルと一致していれば、実装は正しく動作しています。
+
+
+
+【検証】
+> cmd /c fc test.asm test.asm.expected
+
+Comparing files test.asm and TEST.ASM.EXPECTED
+FC: no differences encountered
+
+→ OK

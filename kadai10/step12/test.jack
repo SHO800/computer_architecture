@@ -1,0 +1,71 @@
+// Step12 test: クラスとメソッドのコード生成
+// 完全なJackコンパイラのテストコード
+// 1. コンストラクタのコード生成（オブジェクトの割り当て、thisポインタの設定、フィールド変数の初期化）
+// 2. メソッドのコード生成（thisポインタの設定、フィールド変数のアクセス、メソッド内からのサブルーチン呼び出し）
+// 3. 関数のコード生成（静的関数の処理、関数内からのサブルーチン呼び出し）
+// 4. サブルーチン呼び出しの完成（コンストラクタ内からの呼び出し時のthisポインタの処理）
+
+class Main {
+    field int x;
+    field int y;
+    
+    // コンストラクタ：オブジェクトの割り当て、thisポインタの設定、フィールド変数の初期化
+    constructor Main new(int ax, int ay) {
+        let x = ax;
+        let y = ay;
+        // コンストラクタ内から同じクラスのメソッドを呼ぶ（thisポインタ（pointer 0）を渡す）
+        do printInfo();
+        return this;
+    }
+    
+    // メソッド：thisポインタの設定、フィールド変数のアクセス
+    method int getX() {
+        return x;
+    }
+    
+    method int getY() {
+        return y;
+    }
+    
+    // メソッド：メソッド内から同じクラスのメソッドを呼ぶ（thisポインタ（argument 0）を渡す）
+    method void printInfo() {
+        var int sum;
+        let sum = getX();
+        let sum = sum + getY();
+        do Output.printInt(sum);
+        return;
+    }
+    
+    // 静的関数：静的関数の処理、関数内からのサブルーチン呼び出し
+    function void staticHelper(int val) {
+        do Output.printInt(val);
+        return;
+    }
+    
+    // エントリーポイント：main関数
+    function void main() {
+        var Main obj;
+        var int result;
+        
+        // コンストラクタ呼び出し（new）
+        let obj = Main.new(10, 20);
+        
+        // メソッド呼び出し（オブジェクトのメソッド）
+        let result = obj.getX();
+        do Output.printInt(result);
+        
+        // 静的関数呼び出し
+        do Main.staticHelper(100);
+        
+        return;
+    }
+}
+
+
+
+
+
+
+
+
+

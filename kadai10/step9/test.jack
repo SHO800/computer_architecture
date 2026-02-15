@@ -1,0 +1,37 @@
+// Step9 test: 式とlet文のコード生成
+class Main {
+    // static: クラス変数（クラス全体で共有、インスタンスに依存しない）
+    //         → VMコードでは "static" セグメントに配置
+    static int count;
+    static int x;
+    // field: インスタンス変数（各オブジェクトごとに独立して保持）
+    //        → VMコードでは "this" セグメントに配置
+    field int y;
+    
+    function void main() {
+        var int a, b, c;     // ローカル変数（var）→ "local" セグメント
+        var int x;           // ローカル変数（var）- static xをシャドウ
+        
+        let a = 2;
+        let b = 3;
+        let c = a + b;       // ローカル変数同士の演算
+        
+        // シャドウイングの例：ローカル変数xがstatic xを隠す
+        let x = 10;          // ローカル変数xへの代入（static xはシャドウされているため使用不可）
+        
+        // シャドウされていないクラス変数は使用可能
+        let y = x + c;       // field yへの代入（yはシャドウされていないので、クラス変数yが使用される）
+        let count = 1;       // static変数countへの代入（staticは常にクラススコープ）
+        
+        return;
+    }
+}
+
+
+
+
+
+
+
+
+

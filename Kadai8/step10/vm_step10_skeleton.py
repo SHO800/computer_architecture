@@ -45,7 +45,8 @@ class CodeWriter:
     def set_file_name(self, file_name: str):
         """ファイル名を設定（static変数の名前空間用）"""
         # TODO: self.file_name と self.current_function を設定
-        pass  # TODO
+        self.file_name = file_name
+        self.current_function = "ここにトラップ1"
 
     def write_arithmetic(self, command: str):
         """算術コマンドの実装"""
@@ -317,9 +318,8 @@ class CodeWriter:
         self._w("M=D")
 
         self._w("@R13")
-        self._w("D=M")
-        self._w("@1")
-        self._w("A=D-A")
+        self._w("D=M-1")
+        self._w("A=D")
         self._w("D=M")
         self._w("@THAT")
         self._w("M=D")
@@ -354,10 +354,18 @@ class CodeWriter:
 
     def write_init(self):
         """ブートストラップコード: SP=256, call Sys.init 0"""
-        # TODO:
         # 1. SP = 256
         # 2. call Sys.init 0（write_call()を使用）
-        pass  # TODO
+        
+        #1. SP = 256
+        self._w("@256")
+        self._w("D=A")
+        self._w("@SP")
+        self._w("M=D")
+        
+        
+        #2. call Sys.init 0
+        self.write_call("Sys.init", 0)
 
     def close(self):
         if self.out and not self.out.closed:
@@ -369,7 +377,7 @@ def main():
     #    sys.exit(1)
     sys.argv = ['vm_step10_skeleton.py', 'Sys.vm', 'Main.vm']
 
-    # TODO:
+
     # 1. 複数の.vmファイルを受け取る（sys.argv[1:]）
     # 2. 出力ファイル名を決定（最初の.vmファイル名に基づく）
     # 3. CodeWriterを作成
@@ -379,7 +387,79 @@ def main():
     #    - Parserを作成してすべてのコマンドを処理
     #    - すべてのVMコマンド（push/pop/算術/label/goto/if-goto/function/call/return）を処理
     # 6. ファイルを閉じる
-    pass  # TODO
+    
+    #1. vmファイル受取
+    vm_files = sys.argv[1:]
+    
+    #2. 出力ファイル名決定
+    export_file_name = vm_files[0].rsplit(".", 1)[0]
+
+    
+    #3. CodeWriter作成
+    code_writer = CodeWriter(Path(export_file_name + ".asm"))
+    
+    #4. ブートストラップコード出力
+    code_writer.write_init()
+    
+    #5. vmファイル処理
+    for vm_file in vm_files:
+        # ファイル名を設定（set_file_name()）
+        vm_file_path = Path(vm_file)
+        file_name = vm_file_path.name
+        code_writer.set_file_name(file_name)
+        
+        # Parserを作成してすべてのコマンドを処理
+        parser = Parser(vm_file_path)
+        while parser.has_more_commands():
+            parser.advance()
+            ctype = parser.command_type()
+    
+            if ctype == "C_PUSH":
+                segment = parser.arg1()
+                index = parser.arg2()
+                code_writer.write_push(segment, index)
+    
+            elif ctype == "C_POP":
+                segment = parser.arg1()
+                index = parser.arg2()
+                code_writer.write_pop(segment, index)
+    
+            elif ctype == "C_ARITHMETIC":
+                command = parser.arg1()
+                code_writer.write_arithmetic(command)
+    
+            elif ctype == "C_LABEL":
+                label = parser.arg1()
+                code_writer.write_label(label)
+    
+            elif ctype == "C_GOTO":
+                label = parser.arg1()
+                code_writer.write_goto(label)
+    
+            elif ctype == "C_IF":
+                label = parser.arg1()
+                code_writer.write_if(label)
+    
+            elif ctype == "C_FUNCTION":
+                func_name = parser.arg1()
+                n_locals = parser.arg2()
+                code_writer.write_function(func_name, n_locals)
+    
+            elif ctype == "C_CALL":
+                func_name = parser.arg1()
+                n_args = parser.arg2()
+                code_writer.write_call(func_name, n_args)
+    
+            elif ctype == "C_RETURN":
+                code_writer.write_return()
+    
+            else:
+                raise NotImplementedError(f"Step10 未対応: {ctype}")
+    
+        # code_writer.close()
+    code_writer.close()
+    print(f"出力しました: {export_file_name}")
 
 if __name__ == "__main__":
+
     main()
