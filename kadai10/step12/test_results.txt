@@ -1,0 +1,30 @@
+Testing ConvertToBin...
+  [OK] Compiled Main.jack
+  [OK] Main.vm matches expected
+  [OK] ConvertToBin passed
+Testing Square...
+  [OK] Compiled Main.jack
+  [OK] Main.vm matches expected
+  [OK] Compiled Square.jack
+  [OK] Square.vm matches expected
+  [OK] Compiled SquareGame.jack
+  [OK] SquareGame.vm matches expected
+  [OK] Square passed
+Testing Average...
+  [OK] Compiled Main.jack
+  [OK] Main.vm matches expected
+  [OK] Average passed
+Testing Pong...
+  [OK] Compiled Ball.jack
+  [OK] Ball.vm matches expected
+  [OK] Compiled Bat.jack
+  [OK] Bat.vm matches expected
+  [OK] Compiled Main.jack
+  [OK] Main.vm matches expected
+  [OK] Compiled PongGame.jack
+  [OK] PongGame.vm matches expected
+  [OK] Pong passed
+Testing ComplexArrays...
+  [OK] Compiled Main.jack
+  [OK] Main.vm matches expected
+  [OK] ComplexArrays passed

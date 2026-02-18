@@ -1,5 +1,5 @@
 # test_symbol_table.py
-from symbol_table_answer import SymbolTable  
+from symbol_table_skeleton import SymbolTable
 
 def main():
     st = SymbolTable()

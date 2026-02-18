@@ -4,7 +4,12 @@ compileDo、compileReturn、compileExpressionListを実装して構文解析を�
 """
 
 import sys
-from step6.compilation_engine_step6_answer import CompilationEngineStep6
+from pathlib import Path
+
+# step6のモジュールをインポートできるようにパスを追加
+step6_dir = Path(__file__).parent.parent / "step6"
+sys.path.insert(0, str(step6_dir))
+from compilation_engine_step6_skeleton import CompilationEngineStep6
 
 
 class CompilationEngineStep7(CompilationEngineStep6):
@@ -14,31 +19,37 @@ class CompilationEngineStep7(CompilationEngineStep6):
         """
         self.write_open_tag("doStatement")
 
-        # TODO:
         # 1. 'do' を処理
-        #    ヒント: self.write_current_token(); self.tokenizer.advance()
+        self.write_current_token()
+        self.tokenizer.advance()
         
         # 2. <subroutineCall> を処理
         #    <subroutineName> または (<className> | <varName>) '.' <subroutineName>
-        #    ヒント:
-        #       self.write_current_token(); self.tokenizer.advance()  # 最初の識別子
-        #       if (self.tokenizer.tokenType() == "SYMBOL" and 
-        #           self.tokenizer.symbol() == '.'):
-        #           # '.' <subroutineName>
-        #           self.write_current_token(); self.tokenizer.advance()  # '.'
-        #           self.write_current_token(); self.tokenizer.advance()  # <subroutineName>
+        self.write_current_token()
+        self.tokenizer.advance()  # 最初の識別子
+        
+        if (self.tokenizer.tokenType() == "SYMBOL" and 
+            self.tokenizer.symbol() == '.'):
+            # '.' <subroutineName>
+            self.write_current_token()
+            self.tokenizer.advance()  # '.'
+            self.write_current_token()
+            self.tokenizer.advance()  # <subroutineName>
         
         # 3. '(' を処理
-        #    ヒント: self.write_current_token(); self.tokenizer.advance()
+        self.write_current_token()
+        self.tokenizer.advance()
         
         # 4. <expressionList> を処理
-        #    ヒント: self.compileExpressionList()
+        self.compileExpressionList()
         
         # 5. ')' を処理
-        #    ヒント: self.write_current_token(); self.tokenizer.advance()
+        self.write_current_token()
+        self.tokenizer.advance()
         
         # 6. ';' を処理
-        #    ヒント: self.write_current_token(); self.tokenizer.advance()
+        self.write_current_token()
+        self.tokenizer.advance()
 
         self.write_close_tag("doStatement")
 
@@ -48,18 +59,18 @@ class CompilationEngineStep7(CompilationEngineStep6):
         """
         self.write_open_tag("returnStatement")
 
-        # TODO:
         # 1. 'return' を処理
-        #    ヒント: self.write_current_token(); self.tokenizer.advance()
+        self.write_current_token()
+        self.tokenizer.advance()
         
         # 2. [ <expression> ] を処理（次のトークンが ';' でなければ式がある）
-        #    ヒント:
-        #       if (self.tokenizer.tokenType() != "SYMBOL" or
-        #           self.tokenizer.symbol() != ';'):
-        #           self.compileExpression()
+        if (self.tokenizer.tokenType() != "SYMBOL" or
+            self.tokenizer.symbol() != ';'):
+            self.compileExpression()
         
         # 3. ';' を処理
-        #    ヒント: self.write_current_token(); self.tokenizer.advance()
+        self.write_current_token()
+        self.tokenizer.advance()
 
         self.write_close_tag("returnStatement")
 
@@ -69,22 +80,20 @@ class CompilationEngineStep7(CompilationEngineStep6):
         """
         self.write_open_tag("statements")
 
-        # TODO:
         # 1. { <statement> } を処理（let, if, while, do, return で始まる限り繰り返し）
-        #    ヒント:
-        #       while (self.tokenizer.tokenType() == "KEYWORD" and
-        #              self.tokenizer.keyword() in ["let", "if", "while", "do", "return"]):
-        #           keyword = self.tokenizer.keyword()
-        #           if keyword == "let":
-        #               self.compileLet()
-        #           elif keyword == "if":
-        #               self.compileIf()
-        #           elif keyword == "while":
-        #               self.compileWhile()
-        #           elif keyword == "do":
-        #               self.compileDo()
-        #           elif keyword == "return":
-        #               self.compileReturn()
+        while (self.tokenizer.tokenType() == "KEYWORD" and
+               self.tokenizer.keyword() in ["let", "if", "while", "do", "return"]):
+            keyword = self.tokenizer.keyword()
+            if keyword == "let":
+                self.compileLet()
+            elif keyword == "if":
+                self.compileIf()
+            elif keyword == "while":
+                self.compileWhile()
+            elif keyword == "do":
+                self.compileDo()
+            elif keyword == "return":
+                self.compileReturn()
 
         self.write_close_tag("statements")
 
@@ -99,4 +108,3 @@ if __name__ == "__main__":
 
     engine = CompilationEngineStep7(input_path, output_path)
     print(f"出力しました: {output_path}")
-

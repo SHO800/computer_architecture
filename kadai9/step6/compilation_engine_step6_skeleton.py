@@ -4,7 +4,12 @@ compileLet、compileIf、compileWhileを実装する
 """
 
 import sys
-from step5.compilation_engine_step5_answer import CompilationEngineStep5
+import os
+from pathlib import Path
+# step1のモジュールをインポートできるようにパスを追加
+step1_dir = Path(__file__).parent.parent / "step5"
+sys.path.insert(0, str(step1_dir))
+from compilation_engine_step5_skeleton import CompilationEngineStep5
 
 
 class CompilationEngineStep6(CompilationEngineStep5):
@@ -14,29 +19,33 @@ class CompilationEngineStep6(CompilationEngineStep5):
         """
         self.write_open_tag("letStatement")
 
-        # TODO:
-        # 1. 'let' を処理
-        #    ヒント: self.write_current_token(); self.tokenizer.advance()
+        # 'let'
+        self.write_current_token()
+        self.tokenizer.advance()
         
-        # 2. <varName> を処理
-        #    ヒント: self.write_current_token(); self.tokenizer.advance()
+        # <varName>
+        self.write_current_token()
+        self.tokenizer.advance()
         
-        # 3. [ '[' <expression> ']' ] を処理（配列アクセスの場合）
-        #    ヒント:
-        #       if (self.tokenizer.tokenType() == "SYMBOL" and 
-        #           self.tokenizer.symbol() == '['):
-        #           self.write_current_token(); self.tokenizer.advance()  # '['
-        #           self.compileExpression()  # <expression>
-        #           self.write_current_token(); self.tokenizer.advance()  # ']'
+        # [ '[' <expression> ']' ]
+        if (self.tokenizer.tokenType() == "SYMBOL" and 
+            self.tokenizer.symbol() == '['):
+            self.write_current_token()
+            self.tokenizer.advance()  # '['
+            self.compileExpression()  # <expression>
+            self.write_current_token()
+            self.tokenizer.advance()  # ']'
         
-        # 4. '=' を処理
-        #    ヒント: self.write_current_token(); self.tokenizer.advance()
+        # '='
+        self.write_current_token()
+        self.tokenizer.advance()
         
-        # 5. <expression> を処理
-        #    ヒント: self.compileExpression()
+        # <expression>
+        self.compileExpression()
         
-        # 6. ';' を処理
-        #    ヒント: self.write_current_token(); self.tokenizer.advance()
+        # ';'
+        self.write_current_token()
+        self.tokenizer.advance()
 
         self.write_close_tag("letStatement")
 
@@ -46,36 +55,42 @@ class CompilationEngineStep6(CompilationEngineStep5):
         """
         self.write_open_tag("ifStatement")
 
-        # TODO:
-        # 1. 'if' を処理
-        #    ヒント: self.write_current_token(); self.tokenizer.advance()
+        # 'if'
+        self.write_current_token()
+        self.tokenizer.advance()
         
-        # 2. '(' を処理
-        #    ヒント: self.write_current_token(); self.tokenizer.advance()
+        # '('
+        self.write_current_token()
+        self.tokenizer.advance()
         
-        # 3. <expression> を処理
-        #    ヒント: self.compileExpression()
+        # <expression>
+        self.compileExpression()
         
-        # 4. ')' を処理
-        #    ヒント: self.write_current_token(); self.tokenizer.advance()
+        # ')'
+        self.write_current_token()
+        self.tokenizer.advance()
         
-        # 5. '{' を処理
-        #    ヒント: self.write_current_token(); self.tokenizer.advance()
+        # '{'
+        self.write_current_token()
+        self.tokenizer.advance()
         
-        # 6. <statements> を処理
-        #    ヒント: self.compileStatements()
+        # <statements>
+        self.compileStatements()
         
-        # 7. '}' を処理
-        #    ヒント: self.write_current_token(); self.tokenizer.advance()
+        # '}'
+        self.write_current_token()
+        self.tokenizer.advance()
         
-        # 8. [ 'else' '{' <statements> '}' ] を処理（else節がある場合）
-        #    ヒント:
-        #       if (self.tokenizer.tokenType() == "KEYWORD" and
-        #           self.tokenizer.keyword() == "else"):
-        #           self.write_current_token(); self.tokenizer.advance()  # 'else'
-        #           self.write_current_token(); self.tokenizer.advance()  # '{'
-        #           self.compileStatements()
-        #           self.write_current_token(); self.tokenizer.advance()  # '}'
+        # [ 'else' '{' <statements> '}' ]
+        if (self.tokenizer.tokenType() == "KEYWORD" and
+            self.tokenizer.keyword() == "else"):
+            self.write_current_token()
+            self.tokenizer.advance()  # 'else'
+            self.write_current_token()
+            self.tokenizer.advance()  # '{'
+            self.compileStatements()
+            self.write_current_token()
+            self.tokenizer.advance()  # '}'
 
         self.write_close_tag("ifStatement")
 
@@ -85,27 +100,31 @@ class CompilationEngineStep6(CompilationEngineStep5):
         """
         self.write_open_tag("whileStatement")
 
-        # TODO:
-        # 1. 'while' を処理
-        #    ヒント: self.write_current_token(); self.tokenizer.advance()
+        # 'while'
+        self.write_current_token()
+        self.tokenizer.advance()
         
-        # 2. '(' を処理
-        #    ヒント: self.write_current_token(); self.tokenizer.advance()
+        # '('
+        self.write_current_token()
+        self.tokenizer.advance()
         
-        # 3. <expression> を処理
-        #    ヒント: self.compileExpression()
+        # <expression>
+        self.compileExpression()
         
-        # 4. ')' を処理
-        #    ヒント: self.write_current_token(); self.tokenizer.advance()
+        # ')'
+        self.write_current_token()
+        self.tokenizer.advance()
         
-        # 5. '{' を処理
-        #    ヒント: self.write_current_token(); self.tokenizer.advance()
+        # '{'
+        self.write_current_token()
+        self.tokenizer.advance()
         
-        # 6. <statements> を処理
-        #    ヒント: self.compileStatements()
+        # <statements>
+        self.compileStatements()
         
-        # 7. '}' を処理
-        #    ヒント: self.write_current_token(); self.tokenizer.advance()
+        # '}'
+        self.write_current_token()
+        self.tokenizer.advance()
 
         self.write_close_tag("whileStatement")
 
@@ -115,18 +134,15 @@ class CompilationEngineStep6(CompilationEngineStep5):
         """
         self.write_open_tag("statements")
 
-        # TODO:
-        # 1. { <statement> } を処理（let, if, while で始まる限り繰り返し）
-        #    ヒント:
-        #       while (self.tokenizer.tokenType() == "KEYWORD" and
-        #              self.tokenizer.keyword() in ["let", "if", "while"]):
-        #           keyword = self.tokenizer.keyword()
-        #           if keyword == "let":
-        #               self.compileLet()
-        #           elif keyword == "if":
-        #               self.compileIf()
-        #           elif keyword == "while":
-        #               self.compileWhile()
+        while (self.tokenizer.tokenType() == "KEYWORD" and
+               self.tokenizer.keyword() in ["let", "if", "while"]):
+            keyword = self.tokenizer.keyword()
+            if keyword == "let":
+                self.compileLet()
+            elif keyword == "if":
+                self.compileIf()
+            elif keyword == "while":
+                self.compileWhile()
 
         self.write_close_tag("statements")
 
@@ -141,4 +157,3 @@ if __name__ == "__main__":
 
     engine = CompilationEngineStep6(input_path, output_path)
     print(f"出力しました: {output_path}")
-

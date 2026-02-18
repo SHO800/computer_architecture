@@ -32,4 +32,10 @@ test.xml が生成されます（文を含む構文木がXML形式で出力さ�
 
 
 
+【検証】
+> python .\check_output.py
+
+[OK] ファイルが一致しました
+
+→ ok
 

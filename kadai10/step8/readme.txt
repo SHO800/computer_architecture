@@ -33,7 +33,6 @@ python test_symbol_table.py
 ```
 実行後、コンソールに変数の情報（種類、型、インデックス）が表示されます。スコープの管理が正しく動作しているか確認してください。
 
-**注意：** テストコードは`vm_writer_answer.py`と`symbol_table_answer.py`をimportしていますが、実装時は`skeleton`ファイルを完成させてから、テストコードのimportを`skeleton`に変更してテストしてください。
 
 実装したクラスが正しく動作するかは、次のstep（Step9）でも確認できます。
 Step9でコンパイラを実行し、正しくVMコードが生成されれば、Step8の実装は正しく動作しています。

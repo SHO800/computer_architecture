@@ -4,7 +4,12 @@ Step2: 字句解析の完成（コメント処理の追加）
 """
 
 import sys
-from step1.jack_tokenizer_answer import KEYWORDS, SYMBOLS, JackTokenizer, write_tokens_xml
+import os
+from pathlib import Path
+# step1のモジュールをインポートできるようにパスを追加
+step1_dir = Path(__file__).parent.parent / "step1"
+sys.path.insert(0, str(step1_dir))
+from jack_tokenizer_skeleton  import KEYWORDS, SYMBOLS, JackTokenizer, write_tokens_xml
 
 
 class JackTokenizerStep2(JackTokenizer):
@@ -20,25 +25,25 @@ class JackTokenizerStep2(JackTokenizer):
         """
         import re
         # TODO: 1. 文字列リテラルを一時的に保護（コメント記号を誤って削除しないため）
-        # string_placeholders = []
-        # def replace_string(match):
-        #     placeholder = f"__STRING_PLACEHOLDER_{len(string_placeholders)}__"
-        #     string_placeholders.append(match.group(0))
-        #     return placeholder
+        string_placeholders = []
+        def replace_string(match):
+            placeholder = f"__STRING_PLACEHOLDER_{len(string_placeholders)}__"
+            string_placeholders.append(match.group(0))
+            return placeholder
         
         # TODO: 2. 文字列リテラルを保護（エスケープされたダブルクォートも考慮）
-        # text = re.sub(r'"(?:[^"\\]|\\.)*"', replace_string, text)
+        text = re.sub(r'"(?:[^"\\]|\\.)*"', replace_string, text)
         
         # TODO: 3. /* ... */ ブロックコメントを削除（複数行対応）
-        # text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+        text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
         # ヒント: re.S フラグは . を改行にもマッチさせる
         
         # TODO: 4. // 行コメントを削除（行末まで）
-        # text = re.sub(r"//.*", "", text)
+        text = re.sub(r"//.*", "", text)
         
         # TODO: 5. 文字列リテラルを元に戻す
-        # for i, original in enumerate(string_placeholders):
-        #     text = text.replace(f"__STRING_PLACEHOLDER_{i}__", original)
+        for i, original in enumerate(string_placeholders):
+            text = text.replace(f"__STRING_PLACEHOLDER_{i}__", original)
         
         return text
 
@@ -61,21 +66,21 @@ class JackTokenizerStep2(JackTokenizer):
                 continue
 
             # TODO: 文字列定数 "...." の処理（Step3で実装）
-            # if c == '"':
-            #     j = i + 1
-            #     while j < n and text[j] != '"':
-            #         if text[j] == '\\' and j + 1 < n:
-            #             j += 2  # エスケープシーケンスをスキップ
-            #         else:
-            #             j += 1
-            #     if j >= n:
-            #         raise ValueError(f"Unterminated string constant at position {i}")
-            #     val = text[i+1:j]
-            #     # エスケープシーケンスの処理
-            #     val = val.replace('\\"', '"').replace('\\\\', '\\')
-            #     tokens.append(("STRING_CONST", val))
-            #     i = j + 1
-            #     continue
+            if c == '"':
+                j = i + 1
+                while j < n and text[j] != '"':
+                    if text[j] == '\\' and j + 1 < n:
+                        j += 2  # エスケープシーケンスをスキップ
+                    else:
+                        j += 1
+                if j >= n:
+                    raise ValueError(f"Unterminated string constant at position {i}")
+                val = text[i+1:j]
+                # エスケープシーケンスの処理
+                val = val.replace('\\"', '"').replace('\\\\', '\\')
+                tokens.append(("STRING_CONST", val))
+                i = j + 1
+                continue
 
             # 記号
             if c in SYMBOLS:

@@ -18,7 +18,7 @@ def compare_files(file1: Path, file2: Path) -> bool:
         lines2 = [line.rstrip() for line in content2.splitlines()]
         
         if lines1 != lines2:
-            print(f"❌ ファイルが一致しません")
+            print(f"[ERROR] ファイルが一致しません")
             print(f"生成されたファイル: {file1}")
             print(f"期待されるファイル: {file2}")
             
@@ -35,13 +35,13 @@ def compare_files(file1: Path, file2: Path) -> bool:
             
             return False
         else:
-            print(f"✅ ファイルが一致しました")
+            print(f"[OK] ファイルが一致しました")
             return True
     except FileNotFoundError as e:
-        print(f"❌ ファイルが見つかりません: {e}")
+        print(f"[ERROR] ファイルが見つかりません: {e}")
         return False
     except Exception as e:
-        print(f"❌ エラーが発生しました: {e}")
+        print(f"[ERROR] エラーが発生しました: {e}")
         return False
 
 def main():
@@ -50,12 +50,12 @@ def main():
     expected_file = current_dir / "test.vm.expected"
     
     if not output_file.exists():
-        print(f"❌ 出力ファイルが見つかりません: {output_file}")
+        print(f"[ERROR] 出力ファイルが見つかりません: {output_file}")
         print("   まず、compilation_engine_vm_step9_skeleton.py を実行してください")
         sys.exit(1)
     
     if not expected_file.exists():
-        print(f"⚠️  正解ファイルが見つかりません: {expected_file}")
+        print(f"[WARNING] 正解ファイルが見つかりません: {expected_file}")
         print("   正解ファイルを作成してください")
         sys.exit(1)
     

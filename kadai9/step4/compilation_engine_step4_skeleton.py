@@ -4,7 +4,12 @@ Step4: 構文解析の基本（CompilationEngine）
 """
 
 import sys
-from step3.jack_tokenizer_step3_answer import JackTokenizerStep3
+import os
+from pathlib import Path
+# step1のモジュールをインポートできるようにパスを追加
+step1_dir = Path(__file__).parent.parent / "step3"
+sys.path.insert(0, str(step1_dir))
+from jack_tokenizer_step3_skeleton import JackTokenizerStep3
 
 
 class CompilationEngine:
@@ -45,25 +50,24 @@ class CompilationEngine:
     def write_current_token(self):
         """現在のトークンをXML形式で出力"""
         # TODO: tokenType() に応じて適切なXMLタグを出力
-        # ttype = self.tokenizer.tokenType()
-        # if ttype == "KEYWORD":
-        #     val = self.tokenizer.keyword()
-        #     self.write_line(f"<keyword> {val} </keyword>")
-        # elif ttype == "SYMBOL":
-        #     val = self.tokenizer.symbol()
-        #     # XMLエスケープが必要: & → &amp;, < → &lt;, > → &gt;
-        #     val = val.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-        #     self.write_line(f"<symbol> {val} </symbol>")
-        # elif ttype == "IDENTIFIER":
-        #     val = self.tokenizer.identifier()
-        #     self.write_line(f"<identifier> {val} </identifier>")
-        # elif ttype == "INT_CONST":
-        #     val = self.tokenizer.intVal()
-        #     self.write_line(f"<integerConstant> {val} </integerConstant>")
-        # elif ttype == "STRING_CONST":
-        #     val = self.tokenizer.stringVal()
-        #     self.write_line(f"<stringConstant> {val} </stringConstant>")
-        pass
+        ttype = self.tokenizer.tokenType()
+        if ttype == "KEYWORD":
+            val = self.tokenizer.keyword()
+            self.write_line(f"<keyword> {val} </keyword>")
+        elif ttype == "SYMBOL":
+            val = self.tokenizer.symbol()
+            # XMLエスケープが必要: & → &amp;, < → &lt;, > → &gt;
+            val = val.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            self.write_line(f"<symbol> {val} </symbol>")
+        elif ttype == "IDENTIFIER":
+            val = self.tokenizer.identifier()
+            self.write_line(f"<identifier> {val} </identifier>")
+        elif ttype == "INT_CONST":
+            val = self.tokenizer.intVal()
+            self.write_line(f"<integerConstant> {val} </integerConstant>")
+        elif ttype == "STRING_CONST":
+            val = self.tokenizer.stringVal()
+            self.write_line(f"<stringConstant> {val} </stringConstant>")
 
     def compileClass(self):
         """
@@ -72,31 +76,31 @@ class CompilationEngine:
         self.write_open_tag("class")
 
         # TODO: 1. 'class' を処理
-        # self.write_current_token()
-        # self.tokenizer.advance()
+        self.write_current_token()
+        self.tokenizer.advance()
 
         # TODO: 2. <className> を処理
-        # self.write_current_token()
-        # self.tokenizer.advance()
+        self.write_current_token()
+        self.tokenizer.advance()
 
         # TODO: 3. '{' を処理
-        # self.write_current_token()
-        # self.tokenizer.advance()
+        self.write_current_token()
+        self.tokenizer.advance()
 
         # TODO: 4. <classVarDec>* を処理（static または field で始まる限り繰り返し）
-        # while (self.tokenizer.tokenType() == "KEYWORD" and
-        #        self.tokenizer.keyword() in ["static", "field"]):
-        #     self.compileClassVarDec()
+        while (self.tokenizer.tokenType() == "KEYWORD" and
+               self.tokenizer.keyword() in ["static", "field"]):
+            self.compileClassVarDec()
 
         # TODO: 5. <subroutineDec>* を処理（constructor, function, method で始まる限り繰り返し）
-        # while (self.tokenizer.tokenType() == "KEYWORD" and
-        #        self.tokenizer.keyword() in ["constructor", "function", "method"]):
-        #     self.compileSubroutine()
+        while (self.tokenizer.tokenType() == "KEYWORD" and
+               self.tokenizer.keyword() in ["constructor", "function", "method"]):
+            self.compileSubroutine()
 
         # TODO: 6. '}' を処理
-        # self.write_current_token()
-        # if self.tokenizer.hasMoreTokens():
-        #     self.tokenizer.advance()
+        self.write_current_token()
+        if self.tokenizer.hasMoreTokens():
+            self.tokenizer.advance()
 
         self.write_close_tag("class")
 
@@ -107,29 +111,29 @@ class CompilationEngine:
         self.write_open_tag("subroutineDec")
 
         # TODO: 1. ('constructor' | 'function' | 'method') を処理
-        # self.write_current_token()
-        # self.tokenizer.advance()
+        self.write_current_token()
+        self.tokenizer.advance()
 
         # TODO: 2. <returnType> を処理（KEYWORD または IDENTIFIER）
-        # self.compileType()
+        self.compileType()
 
         # TODO: 3. <subroutineName> を処理
-        # self.write_current_token()
-        # self.tokenizer.advance()
+        self.write_current_token()
+        self.tokenizer.advance()
 
         # TODO: 4. '(' を処理
-        # self.write_current_token()
-        # self.tokenizer.advance()
+        self.write_current_token()
+        self.tokenizer.advance()
 
         # TODO: 5. <parameterList> を処理
-        # self.compileParameterList()
+        self.compileParameterList()
 
         # TODO: 6. ')' を処理
-        # self.write_current_token()
-        # self.tokenizer.advance()
+        self.write_current_token()
+        self.tokenizer.advance()
 
         # TODO: 7. <subroutineBody> を処理
-        # self.compileSubroutineBody()
+        self.compileSubroutineBody()
 
         self.write_close_tag("subroutineDec")
 
@@ -140,20 +144,20 @@ class CompilationEngine:
         self.write_open_tag("subroutineBody")
 
         # TODO: 1. '{' を処理
-        # self.write_current_token()
-        # self.tokenizer.advance()
+        self.write_current_token()
+        self.tokenizer.advance()
 
         # TODO: 2. <varDec>* を処理（var で始まる限り繰り返し）
-        # while (self.tokenizer.tokenType() == "KEYWORD" and
-        #        self.tokenizer.keyword() == "var"):
-        #     self.compileVarDec()
+        while (self.tokenizer.tokenType() == "KEYWORD" and
+               self.tokenizer.keyword() == "var"):
+            self.compileVarDec()
 
         # TODO: 3. <statements> を処理
-        # self.compileStatements()
+        self.compileStatements()
 
         # TODO: 4. '}' を処理
-        # self.write_current_token()
-        # self.tokenizer.advance()
+        self.write_current_token()
+        self.tokenizer.advance()
 
         self.write_close_tag("subroutineBody")
 
@@ -164,26 +168,26 @@ class CompilationEngine:
         self.write_open_tag("classVarDec")
 
         # TODO: 1. ('static' | 'field') を処理
-        # self.write_current_token()
-        # self.tokenizer.advance()
+        self.write_current_token()
+        self.tokenizer.advance()
 
         # TODO: 2. <type> を処理
-        # self.compileType()
+        self.compileType()
 
         # TODO: 3. <varName> を処理
-        # self.write_current_token()
-        # self.tokenizer.advance()
+        self.write_current_token()
+        self.tokenizer.advance()
 
         # TODO: 4. { ',' <varName> } を処理（',' がある限り繰り返し）
-        # while self.tokenizer.tokenType() == "SYMBOL" and self.tokenizer.symbol() == ',':
-        #     self.write_current_token()
-        #     self.tokenizer.advance()
-        #     self.write_current_token()
-        #     self.tokenizer.advance()
+        while self.tokenizer.tokenType() == "SYMBOL" and self.tokenizer.symbol() == ',':
+            self.write_current_token()
+            self.tokenizer.advance()
+            self.write_current_token()
+            self.tokenizer.advance()
 
         # TODO: 5. ';' を処理
-        # self.write_current_token()
-        # self.tokenizer.advance()
+        self.write_current_token()
+        self.tokenizer.advance()
 
         self.write_close_tag("classVarDec")
 
@@ -192,8 +196,8 @@ class CompilationEngine:
         <type> ::= 'int' | 'char' | 'boolean' | <className>
         """
         # TODO: <type> を処理（KEYWORD または IDENTIFIER）
-        # self.write_current_token()
-        # self.tokenizer.advance()
+        self.write_current_token()
+        self.tokenizer.advance()
         pass
 
     def compileParameterList(self):
@@ -203,20 +207,20 @@ class CompilationEngine:
         self.write_open_tag("parameterList")
 
         # TODO: 1. 次のトークンが ')' でなければパラメータがある
-        # if self.tokenizer.tokenType() != "SYMBOL" or self.tokenizer.symbol() != ')':
-        #     # <type>
-        #     self.compileType()
-        #     # <varName>
-        #     self.write_current_token()
-        #     self.tokenizer.advance()
-        #     
-        #     # TODO: 2. { ',' <type> <varName> } を処理（',' がある限り繰り返し）
-        #     # while self.tokenizer.tokenType() == "SYMBOL" and self.tokenizer.symbol() == ',':
-        #     #     self.write_current_token()
-        #     #     self.tokenizer.advance()
-        #     #     self.compileType()
-        #     #     self.write_current_token()
-        #     #     self.tokenizer.advance()
+        if self.tokenizer.tokenType() != "SYMBOL" or self.tokenizer.symbol() != ')':
+            # <type>
+            self.compileType()
+            # <varName>
+            self.write_current_token()
+            self.tokenizer.advance()
+
+            # TODO: 2. { ',' <type> <varName> } を処理（',' がある限り繰り返し）
+            while self.tokenizer.tokenType() == "SYMBOL" and self.tokenizer.symbol() == ',':
+                self.write_current_token()
+                self.tokenizer.advance()
+                self.compileType()
+                self.write_current_token()
+                self.tokenizer.advance()
 
         self.write_close_tag("parameterList")
 
@@ -227,26 +231,26 @@ class CompilationEngine:
         self.write_open_tag("varDec")
 
         # TODO: 1. 'var' を処理
-        # self.write_current_token()
-        # self.tokenizer.advance()
+        self.write_current_token()
+        self.tokenizer.advance()
 
         # TODO: 2. <type> を処理
-        # self.compileType()
+        self.compileType()
 
         # TODO: 3. <varName> を処理
-        # self.write_current_token()
-        # self.tokenizer.advance()
+        self.write_current_token()
+        self.tokenizer.advance()
 
         # TODO: 4. { ',' <varName> } を処理（',' がある限り繰り返し）
-        # while self.tokenizer.tokenType() == "SYMBOL" and self.tokenizer.symbol() == ',':
-        #     self.write_current_token()
-        #     self.tokenizer.advance()
-        #     self.write_current_token()
-        #     self.tokenizer.advance()
+        while self.tokenizer.tokenType() == "SYMBOL" and self.tokenizer.symbol() == ',':
+            self.write_current_token()
+            self.tokenizer.advance()
+            self.write_current_token()
+            self.tokenizer.advance()
 
         # TODO: 5. ';' を処理
-        # self.write_current_token()
-        # self.tokenizer.advance()
+        self.write_current_token()
+        self.tokenizer.advance()
 
         self.write_close_tag("varDec")
 

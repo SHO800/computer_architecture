@@ -1,0 +1,1815 @@
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+1 / 48
+Jackコンパイラ実装演習 - 教授詳細内容説明（パート
+2︓コード⽣成）
+はじめに
+この教材は、Nand2Tetrisの第11章「Jackコンパイラ」のコード⽣成部分を段階的に実装するための詳細なガ
+イドです。構⽂⽊を解析し、適切なVMコードを⽣成する⽅法を詳しく説明します。
+（コードの説明部位は、理解を助けるため answer の実装を掲載しています。ネタバレ可の教材としてご利
+⽤ください。）
+全体像と学習の流れ
+5段階の学習アプローチ
+この演習では、Jackコンパイラのコード⽣成部分を5つのStepに分けて段階的に実装します。
+Step ねらい 実装する範囲 学習時間の⽬安
+Step 8 コード⽣成の基本 VMWriter、SymbolTableの基本実装 90分
+Step 9 式とlet⽂のコード⽣成 式の評価、変数への代⼊ 90分
+Step
+10
+制御構⽂のコード⽣成 if⽂、while⽂のVMコード⽣成 90分
+Step
+11
+関数呼び出しのコード⽣成 do⽂、return⽂、サブルーチン呼び出し 90分
+Step
+12
+クラスとメソッドのコード⽣
+成
+コンストラクタ、メソッド、フィールド
+変数
+90分（2コマ推
+奨）
+前提知識
+パート1（字句解析・構⽂解析）の内容を理解していること
+VM⾔語の基礎（第7章・第8章の内容）
+スタックマシンの動作原理
+出⼒結果の確認
+各Stepでは、⽣成されたVMコードファイルを正解ファイルと⽐較して確認します。
+Step 9-12: test.vm と test.vm.expected を⽐較
+確認⽅法︓
+1. Pythonスクリプトで確認（推奨）: python check_output.py
+2. Windowsのfcコマンド: cmd /c fc test.vm test.vm.expected
+3. Linux/Macのdiffコマンド: diff test.vm test.vm.expected
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+2 / 48
+正解ファイルは、all_codes/11/jack_analyzerを使⽤して⽣成します。
+重要な注意点︓ 各Stepは前のStepの機能を含む累積的な構造になっています。
+Step9: Step8の機能（VMWriter、SymbolTable）+ 式とlet⽂のコード⽣成
+Step10: Step9の機能 + 制御構⽂のコード⽣成
+Step11: Step10の機能 + 関数呼び出しのコード⽣成
+Step12: Step11の機能 + クラスとメソッドのコード⽣成（完全版）
+Step 8︓コード⽣成の基本
+学習⽬標
+このStepでは、コード⽣成の基本を実装します。VMWriterとSymbolTableの基本機能を実装します。この
+Stepは実装のみで、出⼒ファイルは⽣成しません（Step9以降で使⽤）。
+1. VMWriterの実装
+VMコードの出⼒
+push/pop命令の⽣成
+算術・論理コマンドの出⼒
+制御フローコマンドの出⼒（label, goto, if-goto）
+関数呼び出しコマンドの出⼒（call, function, return）
+2. SymbolTableの実装
+変数の情報管理（種類、型、インデックス）
+スコープの管理（クラススコープ、サブルーチンスコープ）
+変数の検索（サブルーチンスコープ優先）
+学習の進め⽅（テストコードを使った理解）
+Step8は抽象的な内容が多いため、テストコードを動かしながら理解を深めることをお勧めします。
+推奨される学習の流れ︓
+1. まず、answerコードでテストを実⾏
+python test_vm_write.py
+python test_symbol_table.py
+テストコードが何をしているのかを理解する
+出⼒結果（test.vmやコンソール出⼒）を確認する
+2. skeletonコードを実装
+vm_writer_skeleton.pyとsymbol_table_skeleton.pyを開く
+TODOコメントを参考に、1つずつ実装する
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+3 / 48
+3. skeletonコードでテストを実⾏
+テストコードのimportをskeletonに変更
+実⾏して、正しく動作するか確認する
+この流れで学習することで、「何を実装しているのか」が明確になり、理解が深まります。
+実装の詳細
+1. VMWriterクラスの実装
+VMWriterの役割
+VMWriterは、VMコードを出⼒するためのクラスです。このクラスは、Jackコンパイラが⽣成するVMコード
+をファイルに書き出す役割を担います。
+テストコードで理解する
+まず、test_vm_write.pyを実⾏して、VMWriterが何をしているのかを理解しましょう。
+python test_vm_write.py
+このテストコードは以下の処理を⾏います︓
+1. 定数のpushと算術演算
+w.writePush("constant", 10) # スタックに10をpush
+w.writePush("constant", 20) # スタックに20をpush
+w.writeArithmetic("add") # スタックの上2つを⾜して結果をスタックに残す（10 + 20 =
+30）
+w.writePop("local", 0) # スタックの値をlocal 0にpop（変数に代入）
+これにより、test.vmに以下のVMコードが出⼒されます︓
+push constant 10
+push constant 20
+add
+pop local 0
+2. ラベルとジャンプ
+w.writeLabel("LOOP_START") # ラベルを定義
+w.writeGoto("LOOP_START") # ラベルにジャンプ（無限ループ）
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+4 / 48
+これにより、以下のVMコードが出⼒されます︓
+label LOOP_START
+goto LOOP_START
+3. 関数呼び出しと定義
+w.writeFunction("Main.main", 0) # 関数定義（ローカル変数0個）
+w.writeCall("Math.multiply", 2) # 関数呼び出し（引数2個）
+w.writeReturn() # 関数から戻る
+これにより、以下のVMコードが出⼒されます︓
+function Main.main 0
+call Math.multiply 2
+return
+重要なポイント︓
+VMWriterは、VMコードを⽂字列として出⼒するだけのクラスです
+実際の計算や処理は⾏いません（VMエミュレータが実⾏時に処理します）
+各メソッドは、対応するVM命令を⽂字列として出⼒するだけです
+実装の流れ（テストコードを動かしながら）
+1. vm_writer_skeleton.pyを開く
+各メソッドにTODOコメントが書かれています
+例︓writePush()メソッドには「"push {segment} {index}" を出⼒」と書かれています
+2. 1つずつ実装する
+__init__(): ファイルを開く
+writePush(): f"push {segment} {index}\n"を出⼒
+writePop(): f"pop {segment} {index}\n"を出⼒
+以下同様に各メソッドを実装
+3. テストコードで確認
+test_vm_write.pyのimportをskeletonに変更︓
+from vm_writer_skeleton import VMWriter
+実⾏︓python test_vm_write.py
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+5 / 48
+test.vmを開いて、正しいVMコードが出⼒されているか確認
+クラスの構造
+class VMWriter:
+ def __init__(self, output_path: str):
+ self.out = open(output_path, "w", encoding="utf-8")
+ def writePush(self, segment: str, index: int):
+ self.out.write(f"push {segment} {index}\n")
+ def writePop(self, segment: str, index: int):
+ self.out.write(f"pop {segment} {index}\n")
+ def writeArithmetic(self, command: str):
+ self.out.write(f"{command}\n")
+ def writeLabel(self, label: str):
+ self.out.write(f"label {label}\n")
+ def writeGoto(self, label: str):
+ self.out.write(f"goto {label}\n")
+ def writeIf(self, label: str):
+ self.out.write(f"if-goto {label}\n")
+ def writeCall(self, name: str, nArgs: int):
+ self.out.write(f"call {name} {nArgs}\n")
+ def writeFunction(self, name: str, nLocals: int):
+ self.out.write(f"function {name} {nLocals}\n")
+ def writeReturn(self):
+ self.out.write("return\n")
+ def close(self):
+ self.out.close()
+2. SymbolTableクラスの実装
+SymbolTableの役割
+SymbolTableは、変数の情報（種類、型、インデックス）を管理するクラスです。コンパイラが変数を参照
+する際に、その変数がどのセグメントの何番⽬にあるかを調べるために使⽤します。
+テストコードで理解する
+まず、test_symbol_table.pyを実⾏して、SymbolTableが何をしているのかを理解しましょう。
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+6 / 48
+python test_symbol_table.py
+このテストコードは以下の処理を⾏います︓
+1. クラススコープの変数定義
+st.define("count", "int", "static") # static変数として定義（インデックス0）
+st.define("x", "int", "field") # field変数として定義（インデックス0）
+st.define("y", "int", "field") # field変数として定義（インデックス1）
+実⾏結果︓
+=== class scope ===
+count: static int 0
+x: field int 0
+y: field int 1
+field count: 2
+ポイント︓
+staticとfieldはクラススコープで管理される
+同じ種類の変数は、定義順に0, 1, 2...とインデックスが割り当てられる
+varCount("field")で、field変数の数を取得できる
+2. サブルーチンスコープの開始
+st.startSubroutine() # サブルーチンスコープを開始（arg, varをクリア）
+st.define("a", "int", "arg") # 引数として定義（インデックス0）
+st.define("b", "boolean", "arg") # 引数として定義（インデックス1）
+st.define("temp", "int", "var") # ローカル変数として定義（インデックス0）
+実⾏結果︓
+=== subroutine scope ===
+a: arg int 0
+b: arg boolean 1
+temp: var int 0
+arg count: 2 var count: 1
+ポイント︓
+startSubroutine()を呼ぶと、argとvarのテーブルがクリアされる
+クラススコープの変数（static, field）は残る
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+7 / 48
+サブルーチンごとに、argとvarのインデックスは0から始まる
+3. スコープの優先順位（シャドウイング）
+st.define("x", "int", "arg") # クラススコープに既に"x"があるが、argとして再定義
+実⾏結果︓
+=== shadowing ===
+x (サブルーチンスコープ優先): arg int 0
+(field x とは別物として扱われるのがポイント)
+x (クラススコープ): field int 0
+(クラススコープの変数は st.class_table に直接アクセスして取得可能)
+ポイント︓
+サブルーチンスコープの変数が、クラススコープの変数を「隠す」（シャドウイング）
+kindOf("x")を呼ぶと、サブルーチンスコープのargが返される
+これは、kindOf()がサブルーチンスコープを先に検索するため
+クラススコープの変数を取得する⽅法︓
+# クラススコープの変数を直接取得
+if "x" in st.class_table:
+ type, kind, index = st.class_table["x"]
+ print(f"クラススコープのx: {kind} {type} {index}")
+ただし、通常のコンパイラ実装では、kindOf()の動作（サブルーチンスコープ優先）が正しい
+動作です
+シャドウイングが発⽣している場合、内側のスコープの変数が優先されるのが仕様です
+重要な原則︓スコープの優先順位
+サブルーチンスコープ（arg, var）が最優先
+クラススコープ（static, field）が次
+つまり、staticで宣⾔した変数でも、関数内で同名の変数（argまたはvar）が宣⾔されていれ
+ば、そちらが優先される
+例︓
+class Main {
+ static int x; // クラススコープ（static）
+ field int y; // クラススコープ（field）
+
+ function void main() {
+ var int x; // サブルーチンスコープ（var）
+ // この関数内で x を使うと、var int x が使われる
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+8 / 48
+ // static int x はシャドウされている
+ let x = 10; // var int x への代入
+ let y = 5; // field int y への代入（シャドウされていない）
+ }
+}
+この動作は、⼀般的なプログラミング⾔語のスコープ規則（内側のスコープが外側のスコープ
+を隠す）に従っています
+重要なポイント︓
+SymbolTableは、変数の情報を管理するだけのクラスです
+実際のメモリ割り当ては⾏いません（VMエミュレータが実⾏時に処理します）
+コンパイラが「変数xはlocal 2にある」という情報を取得するために使⽤します
+変数の種類とセグメント
+Jack⾔語の変数は、以下の4種類に分類され、それぞれVMのセグメントに対応します︓
+static︓クラス変数 → staticセグメント
+field︓インスタンス変数 → thisセグメント
+arg︓引数 → argumentセグメント
+var︓ローカル変数 → localセグメント
+staticとfieldの使い分け
+static（クラス変数）︓
+特徴︓クラス全体で1つだけ存在し、すべてのインスタンスで共有される
+⽤途︓
+クラス全体で共有する定数やカウンタ
+インスタンスに依存しないデータ
+例︓static int counter;（すべてのインスタンスで共有されるカウンタ）
+メモリ配置︓staticセグメント（VMコードではpush static 0のようにアクセス）
+アクセス⽅法︓クラス名で直接アクセス可能（他の⾔語のstatic変数と同様）
+field（インスタンス変数）︓
+特徴︓各オブジェクト（インスタンス）ごとに独⽴して存在する
+⽤途︓
+オブジェクトの状態を表すデータ
+各インスタンスごとに異なる値を持つ必要があるデータ
+例︓field int x, y;（各オブジェクトごとに異なる座標）
+メモリ配置︓thisセグメント（VMコードではpush this 0のようにアクセス）
+アクセス⽅法︓オブジェクトのインスタンスを通じてアクセス（this.xのように）
+使い分けの例︓
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+9 / 48
+class Point {
+ static int pointCount; // すべてのPointオブジェクトで共有されるカウンタ
+ field int x, y; // 各Pointオブジェクトごとに異なる座標
+
+ constructor Point new(int ax, int ay) {
+ let pointCount = pointCount + 1; // クラス全体で共有されるカウンタを増やす
+ let x = ax; // このインスタンスのx座標を設定
+ let y = ay; // このインスタンスのy座標を設定
+ return this;
+ }
+}
+重要なポイント︓
+staticは「クラスに属する変数」、fieldは「インスタンスに属する変数」
+static変数は、オブジェクトを作成しなくても使⽤可能（ただし、Jack⾔語では直接アクセスできな
+い）
+field変数は、オブジェクトを作成してから使⽤する（各オブジェクトごとに独⽴した値を持つ）
+実装の流れ（テストコードを動かしながら）
+1. symbol_table_skeleton.pyを開く
+各メソッドにTODOコメントが書かれています
+例︓define()メソッドには「現在のインデックスを取得」「適切なテーブルに追加」「カウン
+タを増やす」と書かれています
+2. 1つずつ実装する
+__init__(): テーブルとカウンタを初期化
+startSubroutine(): サブルーチンスコープをクリア
+define(): 変数を定義してテーブルに追加
+kindOf(), typeOf(), indexOf(): 変数の情報を検索（サブルーチンスコープ優先）
+3. テストコードで確認
+test_symbol_table.pyのimportをskeletonに変更︓
+from symbol_table_skeleton import SymbolTable
+実⾏︓python test_symbol_table.py
+コンソール出⼒を確認して、変数の情報が正しく管理されているか確認
+実装のポイント︓
+kindOf(), typeOf(), indexOf()は、サブルーチンスコープを先に検索する
+サブルーチンスコープに⾒つからなければ、クラススコープを検索する
+これにより、サブルーチン内の変数がクラス変数を「隠す」ことができる
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+10 / 48
+クラスの構造
+class SymbolTable:
+ def __init__(self):
+ self.class_table = {} # static, field ⽤
+ self.subroutine_table = {} # arg, var ⽤
+ self.counts = {
+ "static": 0,
+ "field": 0,
+ "arg": 0,
+ "var": 0
+ }
+ def startSubroutine(self):
+ """サブルーチンスコープを開始（arg, var をクリア）"""
+ self.subroutine_table = {}
+ self.counts["arg"] = 0
+ self.counts["var"] = 0
+ def define(self, name: str, type: str, kind: str):
+ """変数を定義"""
+ index = self.counts[kind]
+ if kind in ["static", "field"]:
+ self.class_table[name] = (type, kind, index)
+ else:
+ self.subroutine_table[name] = (type, kind, index)
+ self.counts[kind] += 1
+ def varCount(self, kind: str) -> int:
+ """指定された種類の変数の数を返す"""
+ return self.counts[kind]
+ def kindOf(self, name: str) -> str:
+ """変数の種類を返す"""
+ if name in self.subroutine_table:
+ return self.subroutine_table[name][1]
+ if name in self.class_table:
+ return self.class_table[name][1]
+ return None
+ def typeOf(self, name: str) -> str:
+ """変数の型を返す"""
+ if name in self.subroutine_table:
+ return self.subroutine_table[name][0]
+ if name in self.class_table:
+ return self.class_table[name][0]
+ return None
+ def indexOf(self, name: str) -> int:
+ """変数のインデックスを返す"""
+ if name in self.subroutine_table:
+ return self.subroutine_table[name][2]
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+11 / 48
+ if name in self.class_table:
+ return self.class_table[name][2]
+ return -1
+Step 9︓式とlet⽂のコード⽣成
+関数呼び出しの⽊構造
+Step9では、compileClass()から処理が始まり、以下のような関数呼び出しの構造になります︓
+compileClass() [エントリーポイント]
+│
+├─ compileClassVarDec() [クラス変数宣⾔を処理]
+│ └─ _getType() [型を取得]
+│
+└─ compileSubroutine() [サブルーチン宣⾔を処理]
+ ├─ _getType() [戻り値の型を取得]
+ │
+ ├─ compileParameterList() [パラメータリストを処理]
+ │ └─ _getType() [各パラメータの型を取得]
+ │
+ └─ compileSubroutineBody() [サブルーチン本体を処理]
+ ├─ compileVarDec() [ローカル変数宣⾔を処理（複数回呼ばれる可能性）]
+ │ └─ _getType() [変数の型を取得]
+ │
+ └─ compileStatements() [文のリストを処理]
+ │
+ ├─ compileLet() [let文を処理]
+ │ ├─ compileExpression() [配列インデックス式を評価（配列の場合）]
+ │ │ └─ compileTerm() [項を評価]
+ │ │ └─ compileExpression() [配列アクセスや括弧付き式の場合]
+ │ │ └─ compileTerm() [再帰的に項を評価]
+ │ │
+ │ └─ compileExpression() [代入式を評価]
+ │ └─ compileTerm() [項を評価]
+ │ └─ compileExpression() [配列アクセスや括弧付き式の場合]
+ │ └─ compileTerm() [再帰的に項を評価]
+ │
+ ├─ compileReturn() [return文を処理]
+ │ └─ compileExpression() [戻り値の式を評価（式がある場合）]
+ │ └─ compileTerm() [項を評価]
+ │ └─ compileExpression() [配列アクセスや括弧付き式の場合]
+ │ └─ compileTerm() [再帰的に項を評価]
+ │
+ ├─ compileIf() [if文を処理 - Step10で実装]
+ ├─ compileWhile() [while文を処理 - Step10で実装]
+ └─ compileDo() [do文を処理 - Step11で実装]
+重要なポイント︓
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+12 / 48
+compileClass()がエントリーポイントで、クラス全体の処理を開始します
+compileClassVarDec()とcompileSubroutine()は、それぞれ複数回呼ばれる可能性があります（ク
+ラス変数やサブルーチンが複数ある場合）
+compileExpression()とcompileTerm()は相互に再帰的に呼び出されます（括弧付き式や配列アクセ
+スの場合）
+compileStatements()内では、出現する⽂の種類に応じて適切なメソッドが呼び出されます
+Step9では、let⽂とreturn⽂のみが実装されています
+学習⽬標
+このStepでは、式とlet⽂のコード⽣成を実装します。このStepから、構⽂解析の結果をVMコードに変換しま
+す。
+1. クラスとサブルーチンの基本処理
+クラス変数の定義
+サブルーチンの定義
+シンボルテーブルの管理
+functionコマンドの出⼒
+2. let⽂のコード⽣成
+変数への代⼊
+配列要素への代⼊
+3. 式のコード⽣成
+式の評価
+演算⼦の処理
+項の処理（定数、変数、配列アクセスなど）
+実装の詳細
+1. クラスとサブルーチンの処理
+compileClass()の実装
+Step9では、compileClass()から処理が始まります。このメソッドは、クラス全体を処理し、クラス変数と
+サブルーチンを順次処理します。
+def compileClass(self):
+ """<class> ::= 'class' <className> '{' <classVarDec>* <subroutineDec>* '}'"""
+ # 'class'（__init__で既にadvance()を呼んでいるので、現在のトークンは'class'）
+ if self.tokenizer.tokenType() == "KEYWORD" and self.tokenizer.keyword() ==
+"class":
+ self.tokenizer.advance()
+ else:
+ raise ValueError(f"Expected 'class', got {self.tokenizer.tokenType()}")
+ # <className>
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+13 / 48
+ if self.tokenizer.tokenType() != "IDENTIFIER":
+ raise ValueError(f"Expected identifier for class name, got
+{self.tokenizer.tokenType()}")
+ self.current_class_name = self.tokenizer.identifier()
+ self.tokenizer.advance()
+ # '{'
+ self.tokenizer.advance()
+ # <classVarDec>*
+ while (self.tokenizer.tokenType() == "KEYWORD" and
+ self.tokenizer.keyword() in ["static", "field"]):
+ self.compileClassVarDec()
+ # <subroutineDec>*
+ while (self.tokenizer.tokenType() == "KEYWORD" and
+ self.tokenizer.keyword() in ["constructor", "function", "method"]):
+ self.compileSubroutine()
+ # '}'
+ if self.tokenizer.hasMoreTokens():
+ self.tokenizer.advance()
+重要なポイント︓
+current_class_nameを保存する（サブルーチン名と組み合わせてfunctionコマンドを⽣成するた
+め）
+クラス変数（static/field）は、クラススコープで管理される
+サブルーチンは、それぞれ独⽴したスコープを持つ
+compileClassVarDec()の実装
+クラス変数宣⾔を処理し、SymbolTableに登録します。
+def compileClassVarDec(self):
+ """<classVarDec> ::= ('static' | 'field') <type> <varName> { ',' <varName> }
+';'"""
+ kind = self.tokenizer.keyword()
+ self.tokenizer.advance()
+ var_type = self._getType()
+ self.tokenizer.advance()
+ name = self.tokenizer.identifier()
+ self.symbol_table.define(name, var_type, kind)
+ self.tokenizer.advance()
+ while (self.tokenizer.tokenType() == "SYMBOL" and
+ self.tokenizer.symbol() == ','):
+ self.tokenizer.advance()
+ name = self.tokenizer.identifier()
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+14 / 48
+ self.symbol_table.define(name, var_type, kind)
+ self.tokenizer.advance()
+ self.tokenizer.advance() # ';'
+重要なポイント︓
+staticとfieldは、クラススコープで管理される（class_tableに保存）
+同じ種類の変数は、定義順に0, 1, 2...とインデックスが割り当てられる
+VMコードは⽣成しない（変数の定義のみをSymbolTableに登録）
+staticとfieldはクラスレベルでのみ宣⾔可能（関数内では宣⾔できない）
+クラス変数は<classVarDec>として定義され、クラス定義の直下にのみ記述可能
+関数内では<varDec>（varキーワード）のみが許可される
+変数名の重複チェック︓
+同じクラススコープで同じ名前の変数を異なる種類（static/field）で宣⾔することは許可されていま
+せん
+例︓static int x;とfield int x;を同じクラス内で宣⾔することはできません（エラーになるべ
+き）
+ただし、現在の実装ではエラーチェックが実装されていないため、後から定義された変数が先に定義
+された変数を上書きしてしまいます
+正しい実装では、compileClassVarDec()内でkindOf(name)をチェックし、既に定義されている場合
+はエラーを出すべきです
+同じ種類（static同⼠、field同⼠）で異なる名前の変数を宣⾔することは可能です
+例︓static int count;とstatic int x;は可能
+例︓field int x;とfield int y;は可能
+_getType()メソッドの実装
+型（KEYWORDまたはIDENTIFIER）を取得するヘルパーメソッドです。compileClassVarDec()、
+compileSubroutine()、compileParameterList()、compileVarDec()など、型を取得する必要がある複
+数の場所で使⽤されます。
+def _getType(self) -> str:
+ """型を取得"""
+ ttype = self.tokenizer.tokenType()
+ if ttype == "KEYWORD":
+ return self.tokenizer.keyword()
+ elif ttype == "IDENTIFIER":
+ return self.tokenizer.identifier()
+ else:
+ raise ValueError(f"Expected type (KEYWORD or IDENTIFIER), got {ttype}")
+重要なポイント︓
+型は、KEYWORD（int, char, boolean, void）またはIDENTIFIER（クラス名）のいずれか
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+15 / 48
+このメソッドは型を取得するだけで、トークンを進めない（呼び出し側でadvance()を呼ぶ必要があ
+る）
+複数のメソッドで共通して使⽤されるため、ヘルパーメソッドとして実装されている
+compileSubroutine()の実装
+サブルーチン宣⾔を処理します。Step9では、サブルーチンの構造を解析し、SymbolTableでスコープを管理
+します。
+def compileSubroutine(self):
+ """<subroutineDec> ::= ('constructor' | 'function' | 'method') <returnType>
+<subroutineName> '(' <parameterList> ')' <subroutineBody>"""
+ self.symbol_table.startSubroutine()
+ self.current_subroutine_kind = self.tokenizer.keyword()
+ self.tokenizer.advance()
+ # <returnType>
+ self._getType() # 型を取得（キーワードまたはクラス名）
+ self.tokenizer.advance()
+ # <subroutineName>
+ self.current_subroutine_name = self.tokenizer.identifier()
+ self.tokenizer.advance()
+ # '('
+ self.tokenizer.advance()
+ # <parameterList>
+ self.compileParameterList()
+ # ')'
+ self.tokenizer.advance()
+ # <subroutineBody>
+ self.compileSubroutineBody()
+重要なポイント︓
+startSubroutine()を呼ぶと、argとvarのテーブルがクリアされる
+クラススコープの変数（static, field）は残る
+current_subroutine_nameとcurrent_class_nameを保存する（functionコマンド⽣成のため）
+compileParameterList()の実装
+パラメータリストを処理し、引数をSymbolTableに登録します。
+def compileParameterList(self):
+ """<parameterList> ::= ( ( <type> <varName> ) { ',' <type> <varName> } )?"""
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+16 / 48
+ if self.tokenizer.tokenType() != "SYMBOL" or self.tokenizer.symbol() != ')':
+ var_type = self._getType()
+ self.tokenizer.advance()
+ name = self.tokenizer.identifier()
+ self.symbol_table.define(name, var_type, "arg")
+ self.tokenizer.advance()
+ while (self.tokenizer.tokenType() == "SYMBOL" and
+ self.tokenizer.symbol() == ','):
+ self.tokenizer.advance()
+ var_type = self._getType()
+ self.tokenizer.advance()
+ name = self.tokenizer.identifier()
+ self.symbol_table.define(name, var_type, "arg")
+ self.tokenizer.advance()
+compileSubroutineBody()の実装
+サブルーチン本体を処理します。Step9では、ローカル変数を数えてfunctionコマンドを出⼒します。
+def compileSubroutineBody(self):
+ """<subroutineBody> ::= '{' <varDec>* <statements> '}'"""
+ # '{'
+ self.tokenizer.advance()
+ # <varDec>*
+ n_locals = 0
+ while (self.tokenizer.tokenType() == "KEYWORD" and
+ self.tokenizer.keyword() == "var"):
+ n_locals += self.compileVarDec()
+ # function コマンド
+ full_name = f"{self.current_class_name}.{self.current_subroutine_name}"
+ self.vm_writer.writeFunction(full_name, n_locals)
+ # <statements>
+ self.compileStatements()
+ # '}'
+ self.tokenizer.advance()
+重要なポイント︓
+ローカル変数（var）の数を数えて、functionコマンドのnLocalsに渡す
+functionコマンドは、サブルーチンの開始時に出⼒される
+functionコマンドの後にcompileStatements()を呼び出して、サブルーチン内の⽂を処理する
+Step9では、コンストラクタやメソッドの初期化コードは出⼒しない（Step12で実装）
+compileVarDec()の実装
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+17 / 48
+ローカル変数宣⾔を処理し、SymbolTableに登録します。compileSubroutineBody()内で、functionコマ
+ンドを出⼒する前に呼び出され、ローカル変数の数を数えます。
+def compileVarDec(self):
+ """<varDec> ::= 'var' <type> <varName> { ',' <varName> } ';'"""
+ self.tokenizer.advance() # 'var'
+ var_type = self._getType()
+ self.tokenizer.advance()
+ name = self.tokenizer.identifier()
+ self.symbol_table.define(name, var_type, "var")
+ count = 1
+ self.tokenizer.advance()
+ while (self.tokenizer.tokenType() == "SYMBOL" and
+ self.tokenizer.symbol() == ','):
+ self.tokenizer.advance()
+ name = self.tokenizer.identifier()
+ self.symbol_table.define(name, var_type, "var")
+ count += 1
+ self.tokenizer.advance()
+ self.tokenizer.advance() # ';'
+ return count
+重要なポイント︓
+varは、サブルーチンスコープで管理される（subroutine_tableに保存）
+定義した変数の数を返す（compileSubroutineBody()でn_localsを数えるため）
+関数内で宣⾔できる変数はvarのみ（staticやfieldは関数内では宣⾔できない）
+関数内では<varDec>（varキーワード）のみが許可される
+staticやfieldは<classVarDec>として、クラス定義の直下でのみ宣⾔可能
+compileStatements()の実装
+compileStatements()は、サブルーチン本体内の⽂（statement）を順次処理します。
+compileSubroutineBody()内で、functionコマンドを出⼒した後に呼び出されます。Step9では、let⽂と
+return⽂のみが実装されています。
+def compileStatements(self):
+ """<statements> ::= { <statement> }"""
+ while (self.tokenizer.tokenType() == "KEYWORD" and
+ self.tokenizer.keyword() in ["let", "if", "while", "do", "return"]):
+ keyword = self.tokenizer.keyword()
+ if keyword == "let":
+ self.compileLet()
+ elif keyword == "if":
+ self.compileIf()
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+18 / 48
+ elif keyword == "while":
+ self.compileWhile()
+ elif keyword == "do":
+ self.compileDo()
+ elif keyword == "return":
+ self.compileReturn()
+重要なポイント︓
+compileSubroutineBody()内で、functionコマンドの後に呼び出される
+複数の⽂を順次処理する（whileループで処理）
+Step9では、let⽂とreturn⽂のみが実装されている
+if⽂、while⽂、do⽂は、それぞれStep10、Step11で実装される
+2. let⽂のコード⽣成
+compileLet()の呼び出し元
+compileLet()は、compileStatements()内から呼び出されます。
+呼び出しの流れ︓
+compileSubroutineBody()
+ └─ compileStatements()
+ └─ compileLet() ← 'let'キーワードを検出したときに呼び出される
+ └─ compileExpression() ← 代入式を評価するために呼び出される
+ └─ compileTerm() ← 項を評価するために呼び出される
+compileStatements()は、サブルーチン本体内の⽂を順次処理し、letキーワードを検出すると
+compileLet()を呼び出します。
+let⽂のコード⽣成
+重要な注意点︓ 配列要素への代⼊の場合、スタックの順序に注意が必要です。
+def compileLet(self):
+ """<letStatement> ::= 'let' <varName> [ '[' <expression> ']' ] '='
+<expression> ';'"""
+ self.tokenizer.advance() # 'let'
+ var_name = self.tokenizer.identifier()
+ self.tokenizer.advance()
+ is_array = False
+ if (self.tokenizer.tokenType() == "SYMBOL" and
+ self.tokenizer.symbol() == '['):
+ is_array = True
+ self.tokenizer.advance()
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+19 / 48
+ self.compileExpression()
+ self.tokenizer.advance() # ']'
+ # base + index を計算
+ kind = self.symbol_table.kindOf(var_name)
+ index = self.symbol_table.indexOf(var_name)
+ segment = self._kindToSegment(kind)
+ self.vm_writer.writePush(segment, index)
+ self.vm_writer.writeArithmetic("add")
+ self.tokenizer.advance() # '='
+ self.compileExpression()
+ self.tokenizer.advance() # ';'
+ # 代入
+ if is_array:
+ self.vm_writer.writePop("temp", 0)
+ self.vm_writer.writePop("pointer", 1)
+ self.vm_writer.writePush("temp", 0)
+ self.vm_writer.writePop("that", 0)
+ else:
+ kind = self.symbol_table.kindOf(var_name)
+ index = self.symbol_table.indexOf(var_name)
+ segment = self._kindToSegment(kind)
+ self.vm_writer.writePop(segment, index)
+重要なポイント︓
+配列要素への代⼊では、スタックの順序が重要（[base+index, value]）
+temp 0を使って値を⼀時保存し、pointer 1を設定してからthat 0に代⼊する
+compileLet()内でcompileExpression()を呼び出して、代⼊式を評価する
+return⽂のコード⽣成
+Step9では、return⽂の基本的な処理を実装します。
+def compileReturn(self):
+ """<returnStatement> ::= 'return' [ <expression> ] ';'"""
+ self.tokenizer.advance() # 'return'
+ if (self.tokenizer.tokenType() != "SYMBOL" or
+ self.tokenizer.symbol() != ';'):
+ self.compileExpression()
+ else:
+ self.vm_writer.writePush("constant", 0)
+ self.tokenizer.advance() # ';'
+ self.vm_writer.writeReturn()
+重要なポイント︓
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+20 / 48
+VM⾔語の仕様により、すべての関数は値を返す必要があります
+return命令は、スタックの最上位の値を戻り値として使⽤します
+void関数（function void）の場合でも、return;⽂でpush constant 0を出⼒する必要があります
+式がある場合（return expression;）は、その式の評価結果がスタックに残り、それが戻り値にな
+ります
+式がない場合（return;）は、0をスタックにpushしてからreturnします
+具体例︓
+function void main() {
+ // ...
+ return; // void関数でも0を返す必要がある
+}
+⽣成されるVMコード︓
+push constant 0 // void関数でも0をpush
+return // スタックの最上位（0）を戻り値として返す
+3. 式のコード⽣成
+compileExpression()の呼び出し元
+compileExpression()は、以下の場所から呼び出されます︓
+1. compileLet()内
+配列インデックス式︓let arr[i] = ... の i を評価する際
+代⼊式︓let x = ... の ... を評価する際
+2. compileTerm()内
+配列アクセスのインデックス式︓arr[i] の i を評価する際
+括弧付き式︓(expression) の expression を評価する際
+3. compileReturn()内
+return⽂の式︓return expression; の expression を評価する際
+4. compileExpressionList()内
+関数呼び出しの引数リスト︓method(arg1, arg2, ...) の各引数を評価する際（Step11で使
+⽤）
+式の評価の基本
+式を評価する際は、スタックマシンの特性を利⽤します︓
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+21 / 48
+1. オペランドをスタックにpush
+2. 演算⼦を適⽤
+3. 結果をスタックに残す
+演算⼦の優先順位︓ Jack⾔語では、すべての⼆項演算⼦は同じ優先順位です（左結合）。そのため、BNFで
+は<term> { op <term> }という形式になっています。
+実装例
+def compileExpression(self):
+ """<expression> ::= <term> { ( '+' | '-' | '*' | '/' | '&' | '|' | '<' | '>' |
+'=' ) <term> }"""
+ self.compileTerm()
+ ops = ['+', '-', '*', '/', '&', '|', '<', '>', '=']
+ while (self.tokenizer.tokenType() == "SYMBOL" and
+ self.tokenizer.symbol() in ops):
+ op = self.tokenizer.symbol()
+ self.tokenizer.advance()
+ self.compileTerm()
+ if op == '+':
+ self.vm_writer.writeArithmetic("add")
+ elif op == '-':
+ self.vm_writer.writeArithmetic("sub")
+ elif op == '*':
+ self.vm_writer.writeCall("Math.multiply", 2)
+ elif op == '/':
+ self.vm_writer.writeCall("Math.divide", 2)
+ elif op == '&':
+ self.vm_writer.writeArithmetic("and")
+ elif op == '|':
+ self.vm_writer.writeArithmetic("or")
+ elif op == '<':
+ self.vm_writer.writeArithmetic("lt")
+ elif op == '>':
+ self.vm_writer.writeArithmetic("gt")
+ elif op == '=':
+ self.vm_writer.writeArithmetic("eq")
+重要なポイント︓
+*と/はMath.multiplyとMath.divideを呼び出す（VMには直接の乗算・除算命令がない）
+⽐較演算⼦（<, >, =）はlt, gt, eq命令を使⽤する
+論理演算⼦（&, |）はand, or命令を使⽤する
+項のコード⽣成
+注意︓ Step9では、メソッド呼び出し（name.method()）と関数呼び出し（name(...)）の処理は実装しま
+せん。これらはStep11で実装します。
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+22 / 48
+def compileTerm(self):
+ """<term> ::= <integerConstant> | <stringConstant> | <keywordConstant> |
+<varName> | <varName> '[' <expression> ']' | <subroutineCall> | '(' <expression>
+')' | ( '-' | '~' ) <term>"""
+ ttype = self.tokenizer.tokenType()
+ if ttype == "INT_CONST":
+ val = self.tokenizer.intVal()
+ self.vm_writer.writePush("constant", val)
+ self.tokenizer.advance()
+ elif ttype == "STRING_CONST":
+ val = self.tokenizer.stringVal()
+ self.vm_writer.writePush("constant", len(val))
+ self.vm_writer.writeCall("String.new", 1)
+ for c in val:
+ self.vm_writer.writePush("constant", ord(c))
+ self.vm_writer.writeCall("String.appendChar", 2)
+ self.tokenizer.advance()
+ elif ttype == "KEYWORD":
+ keyword = self.tokenizer.keyword()
+ if keyword == "true":
+ self.vm_writer.writePush("constant", 0)
+ self.vm_writer.writeArithmetic("not")
+ elif keyword == "false" or keyword == "null":
+ self.vm_writer.writePush("constant", 0)
+ elif keyword == "this":
+ self.vm_writer.writePush("pointer", 0)
+ self.tokenizer.advance()
+ elif ttype == "IDENTIFIER":
+ name = self.tokenizer.identifier()
+ self.tokenizer.advance()
+ if self.tokenizer.tokenType() == "SYMBOL":
+ sym = self.tokenizer.symbol()
+ if sym == '[':
+ # 配列アクセス
+ self.tokenizer.advance()
+ self.compileExpression()
+ self.tokenizer.advance() # ']'
+ kind = self.symbol_table.kindOf(name)
+ index = self.symbol_table.indexOf(name)
+ segment = self._kindToSegment(kind)
+ self.vm_writer.writePush(segment, index)
+ self.vm_writer.writeArithmetic("add")
+ self.vm_writer.writePop("pointer", 1)
+ self.vm_writer.writePush("that", 0)
+ elif sym == '.':
+ # メソッド呼び出し（Step11で実装）
+ pass
+ elif sym == '(':
+ # 関数呼び出し（Step11で実装）
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+23 / 48
+ pass
+ else:
+ # 変数
+ kind = self.symbol_table.kindOf(name)
+ index = self.symbol_table.indexOf(name)
+ segment = self._kindToSegment(kind)
+ self.vm_writer.writePush(segment, index)
+ elif ttype == "SYMBOL":
+ sym = self.tokenizer.symbol()
+ if sym == '(':
+ self.tokenizer.advance()
+ self.compileExpression()
+ self.tokenizer.advance() # ')'
+ elif sym in ['-', '~']:
+ self.tokenizer.advance()
+ self.compileTerm()
+ if sym == '-':
+ self.vm_writer.writeArithmetic("neg")
+ elif sym == '~':
+ self.vm_writer.writeArithmetic("not")
+式リストのコード⽣成
+compileExpressionList()は、サブルーチン呼び出しの引数リスト（式のリスト）を処理します。Step9で
+は実装されていますが、実際に呼び出されるのはStep11のcompileSubroutineCall()内です。
+def compileExpressionList(self):
+ """<expressionList> ::= ( <expression> { ',' <expression> } )?"""
+ count = 0
+ if self.tokenizer.tokenType() != "SYMBOL" or self.tokenizer.symbol() != ')':
+ self.compileExpression()
+ count = 1
+ while (self.tokenizer.tokenType() == "SYMBOL" and
+ self.tokenizer.symbol() == ','):
+ self.tokenizer.advance()
+ self.compileExpression()
+ count += 1
+ return count
+重要なポイント︓
+compileExpressionList()は、式の数を返す（サブルーチン呼び出しの引数の数を数えるため）
+次のトークンが')'でなければ、少なくとも1つの式がある
+呼び出し元︓ Step11のcompileSubroutineCall()内で呼び出される
+# Step11のcompileSubroutineCall()内
+self.tokenizer.advance() # '('
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+24 / 48
+n_args += self.compileExpressionList() # ← ここで呼び出される
+self.tokenizer.advance() # ')'
+self.vm_writer.writeCall(full_name, n_args)
+Step9では、サブルーチン呼び出しがまだ実装されていないため、このメソッドは定義されているだけ
+で実際には呼び出されません
+Step 9のテストコード例
+以下は、Step 9で実装する機能をテストするためのtest.jackの例です︓
+// Step9 test: 式とlet文のコード⽣成
+class Main {
+ // static: クラス変数（クラス全体で共有、インスタンスに依存しない）
+ // → VMコードでは "static" セグメントに配置
+ static int count;
+ static int x;
+ // field: インスタンス変数（各オブジェクトごとに独立して保持）
+ // → VMコードでは "this" セグメントに配置
+ field int y;
+
+ function void main() {
+ var int a, b, c; // ローカル変数（var）→ "local" セグメント
+ var int x; // ローカル変数（var）- static xをシャドウ
+
+ let a = 2;
+ let b = 3;
+ let c = a + b; // ローカル変数同⼠の演算
+
+ // シャドウイングの例：ローカル変数xがstatic xを隠す
+ let x = 10; // ローカル変数xへの代入（static xはシャドウされているため使⽤不
+可）
+
+ // シャドウされていないクラス変数は使⽤可能
+ let y = x + c; // field yへの代入（yはシャドウされていないので、クラス変数yが使⽤
+される）
+ let count = 1; // static変数countへの代入（staticは常にクラススコープ）
+
+ return;
+ }
+}
+このテストコードで確認できる内容︓
+1. クラス変数の宣⾔とSymbolTableへの登録
+static int count; → staticセグメント（インデックス0）
+static int x; → staticセグメント（インデックス1）
+field int y; → thisセグメント（インデックス0）
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+25 / 48
+2. ローカル変数の宣⾔
+var int a, b, c; → localセグメント（インデックス0, 1, 2）
+var int x; → localセグメント（インデックス3）
+3. シャドウイングの動作
+static int x;（クラススコープ）とvar int x;（サブルーチンスコープ）が存在
+let x = 10;では、var int x（サブルーチンスコープ）が優先される
+4. 式の評価とlet⽂
+let c = a + b; → ローカル変数同⼠の演算
+let y = x + c; → クラス変数（field）への代⼊
+let count = 1; → クラス変数（static）への代⼊
+5. return⽂（void関数）
+return; → push constant 0とreturnが⽣成される
+⽣成されるVMコード（test.vm）︓
+function Main.main 4
+push constant 2
+pop local 0
+push constant 3
+pop local 1
+push local 0
+push local 1
+add
+pop local 2
+push constant 10
+pop local 3
+push local 3
+push local 2
+add
+pop this 0
+push constant 1
+pop static 0
+push constant 0
+return
+確認ポイント︓
+function Main.main 4 → ローカル変数が4つ（a, b, c, x）
+pop local 0, pop local 1, pop local 2, pop local 3 → ローカル変数への代⼊
+pop this 0 → field変数yへの代⼊
+pop static 0 → static変数countへの代⼊（static int xはシャドウされているため使⽤されない）
+push constant 0とreturn → void関数の戻り値
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+26 / 48
+Step 10︓制御構⽂のコード⽣成
+学習⽬標
+このStepでは、制御構⽂（if⽂、while⽂）のコード⽣成を実装します。VM⾔語にはifやwhileの直接的な命
+令がないため、ラベルとジャンプ命令を使って実装します。
+1. if⽂のコード⽣成
+条件分岐の実装
+else節の処理
+ラベルの⽣成と管理
+2. while⽂のコード⽣成
+ループの実装
+条件評価の繰り返し
+ラベルの⽣成と管理
+実装の詳細
+1. if⽂のコード⽣成
+if⽂のVMコード⽣成
+def compileIf(self):
+ """<ifStatement> ::= 'if' '(' <expression> ')' '{' <statements> '}' [ 'else'
+'{' <statements> '}' ]"""
+ label_true = f"IF_TRUE_{self.label_counter}"
+ label_false = f"IF_FALSE_{self.label_counter}"
+ label_end = f"IF_END_{self.label_counter}"
+ self.label_counter += 1
+ self.tokenizer.advance() # 'if'
+ self.tokenizer.advance() # '('
+ self.compileExpression()
+ self.tokenizer.advance() # ')'
+ # 条件が真なら label_true にジャンプ
+ self.vm_writer.writeArithmetic("not")
+ self.vm_writer.writeIf(label_false)
+ self.tokenizer.advance() # '{'
+ self.vm_writer.writeLabel(label_true)
+ self.compileStatements()
+ self.tokenizer.advance() # '}'
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+27 / 48
+ if (self.tokenizer.tokenType() == "KEYWORD" and
+ self.tokenizer.keyword() == "else"):
+ self.vm_writer.writeGoto(label_end)
+ self.vm_writer.writeLabel(label_false)
+ self.tokenizer.advance() # 'else'
+ self.tokenizer.advance() # '{'
+ self.compileStatements()
+ self.tokenizer.advance() # '}'
+ self.vm_writer.writeLabel(label_end)
+ else:
+ self.vm_writer.writeLabel(label_false)
+具体例︓if⽂の変換
+以下のJackコード︓
+if (sum = 10) {
+ let sum = sum + 1;
+} else {
+ let sum = sum - 1;
+}
+は、以下のVMコードに変換されます︓
+push local 1 // sumをpush
+push constant 10 // 10をpush
+eq // sum = 10 を評価（結果は0または1）
+not // 条件を反転（0なら真、1なら偽）
+if-goto IF_FALSE_1 // 条件が偽ならIF_FALSE_1にジャンプ
+label IF_TRUE_1 // 真の場合の処理開始
+push local 1 // sumをpush
+push constant 1 // 1をpush
+add // sum + 1
+pop local 1 // sum = sum + 1
+goto IF_END_1 // IF_END_1にジャンプ（else節をスキップ）
+label IF_FALSE_1 // 偽の場合の処理開始
+push local 1 // sumをpush
+push constant 1 // 1をpush
+sub // sum - 1
+pop local 1 // sum = sum - 1
+label IF_END_1 // if文の終了
+重要なポイント︓
+条件式の結果をnotで反転してからif-gotoを使⽤する（VM⾔語では、条件が真のときにジャンプす
+るため）
+if-goto IF_FALSE_1は「条件が偽ならIF_FALSE_1にジャンプ」を意味する
+else節がある場合、goto IF_END_1でelse節をスキップする
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+28 / 48
+2. while⽂のコード⽣成
+while⽂のVMコード⽣成
+def compileWhile(self):
+ """<whileStatement> ::= 'while' '(' <expression> ')' '{' <statements> '}'"""
+ label_exp = f"WHILE_EXP_{self.label_counter}"
+ label_end = f"WHILE_END_{self.label_counter}"
+ self.label_counter += 1
+ self.tokenizer.advance() # 'while'
+ self.vm_writer.writeLabel(label_exp)
+ self.tokenizer.advance() # '('
+ self.compileExpression()
+ self.tokenizer.advance() # ')'
+ # 条件が偽なら label_end にジャンプ
+ self.vm_writer.writeArithmetic("not")
+ self.vm_writer.writeIf(label_end)
+ self.tokenizer.advance() # '{'
+ self.compileStatements()
+ self.tokenizer.advance() # '}'
+ self.vm_writer.writeGoto(label_exp)
+ self.vm_writer.writeLabel(label_end)
+具体例︓while⽂の変換
+以下のJackコード︓
+while (i < 5) {
+ let sum = sum + i;
+ let i = i + 1;
+}
+は、以下のVMコードに変換されます︓
+label WHILE_EXP_0 // 条件評価の開始位置
+push local 0 // iをpush
+push constant 5 // 5をpush
+lt // i < 5 を評価（結果は0または1）
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+29 / 48
+not // 条件を反転（0なら真、1なら偽）
+if-goto WHILE_END_0 // 条件が偽ならWHILE_END_0にジャンプ（ループ終了）
+push local 1 // sumをpush
+push local 0 // iをpush
+add // sum + i
+pop local 1 // sum = sum + i
+push local 0 // iをpush
+push constant 1 // 1をpush
+add // i + 1
+pop local 0 // i = i + 1
+goto WHILE_EXP_0 // 条件評価に戻る
+label WHILE_END_0 // while文の終了
+重要なポイント︓
+label WHILE_EXP_0で条件評価の開始位置をマークする
+条件式の結果をnotで反転してからif-gotoを使⽤する（条件が偽ならループ終了）
+ループ本体の処理の後、goto WHILE_EXP_0で条件評価に戻る
+label WHILE_END_0でループの終了位置をマークする
+Step 11︓関数呼び出しのコード⽣成
+学習⽬標
+このStepでは、関数呼び出しのコード⽣成を実装します。サブルーチン呼び出しは、メソッド呼び出し、関
+数呼び出し、コンストラクタ呼び出しの3種類があります。
+1. do⽂のコード⽣成
+サブルーチン呼び出し
+戻り値の破棄
+2. return⽂のコード⽣成
+戻り値の返却
+void関数の処理
+3. サブルーチン呼び出しの詳細
+メソッド呼び出し（オブジェクトのメソッド）
+関数呼び出し（同じクラス内）
+コンストラクタ呼び出し
+静的メソッド呼び出し
+thisポインタの処理
+実装の詳細
+1. do⽂のコード⽣成
+do⽂のコード⽣成
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+30 / 48
+def compileDo(self):
+ """<doStatement> ::= 'do' <subroutineCall> ';'"""
+ self.tokenizer.advance() # 'do'
+ self.compileSubroutineCall()
+ self.tokenizer.advance() # ';'
+ # 戻り値を破棄（void関数の場合）
+ self.vm_writer.writePop("temp", 0)
+2. return⽂のコード⽣成
+return⽂のコード⽣成
+重要な注意点︓ void関数の場合でも、必ず値を返す必要があります（VM⾔語の仕様）。
+def compileReturn(self):
+ """<returnStatement> ::= 'return' [ <expression> ] ';'"""
+ self.tokenizer.advance() # 'return'
+ if (self.tokenizer.tokenType() != "SYMBOL" or
+ self.tokenizer.symbol() != ';'):
+ self.compileExpression()
+ else:
+ self.vm_writer.writePush("constant", 0)
+ self.tokenizer.advance() # ';'
+ self.vm_writer.writeReturn()
+重要なポイント︓
+void関数でも、return⽂で0をpushする必要がある
+式がある場合は、その式の評価結果がスタックに残る
+3. サブルーチン呼び出しのコード⽣成
+サブルーチン呼び出しの処理
+重要な注意点︓ compileTermから呼ばれる場合、識別⼦は既に読み込まれているため、name1パラメータで
+受け取ります。
+def compileSubroutineCall(self, name1=None):
+ """<subroutineCall> ::= <subroutineName> '(' <expressionList> ')' | (
+<className> | <varName> ) '.' <subroutineName> '(' <expressionList> ')'"""
+ # name1が渡されていない場合（compileDoから呼ばれた場合）は読み込む
+ if name1 is None:
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+31 / 48
+ name1 = self.tokenizer.identifier()
+ self.tokenizer.advance()
+ n_args = 0
+ if (self.tokenizer.tokenType() == "SYMBOL" and
+ self.tokenizer.symbol() == '.'):
+ # メソッド呼び出しまたはコンストラクタ呼び出し
+ self.tokenizer.advance() # '.'
+ name2 = self.tokenizer.identifier()
+ self.tokenizer.advance()
+ # name1が変数かクラス名かを判定
+ kind = self.symbol_table.kindOf(name1)
+ if kind is not None:
+ # メソッド呼び出し（オブジェクトのメソッド）
+ segment = self._kindToSegment(kind)
+ index = self.symbol_table.indexOf(name1)
+ self.vm_writer.writePush(segment, index)
+ n_args = 1
+ class_name = self.symbol_table.typeOf(name1)
+ full_name = f"{class_name}.{name2}"
+ else:
+ # コンストラクタ呼び出しまたは静的メソッド呼び出し
+ full_name = f"{name1}.{name2}"
+ else:
+ # 関数呼び出し（同じクラス内）
+ if self.current_subroutine_kind == "method":
+ # メソッド内から呼ぶ場合、this（argument 0）を渡す
+ self.vm_writer.writePush("argument", 0)
+ n_args = 1
+ elif self.current_subroutine_kind == "constructor":
+ # コンストラクタ内から呼ぶ場合、this（pointer 0）を渡す
+ self.vm_writer.writePush("pointer", 0)
+ n_args = 1
+ full_name = f"{self.current_class_name}.{name1}"
+ self.tokenizer.advance() # '('
+ n_args += self.compileExpressionList()
+ self.tokenizer.advance() # ')'
+ self.vm_writer.writeCall(full_name, n_args)
+重要なポイント︓
+compileTermから呼ばれる場合、識別⼦は既に読み込まれているため、name1パラメータで受け取る
+コンストラクタ内から同じクラスのメソッドを呼ぶ場合、thisポインタ（pointer 0）を引数として
+渡す
+メソッド内から同じクラスのメソッドを呼ぶ場合、thisポインタ（argument 0）を引数として渡す
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+32 / 48
+3種類のサブルーチン呼び出しの具体例
+Step11では、以下の3種類のサブルーチン呼び出しを処理します︓
+1. 静的メソッド呼び出し︓ClassName.method()
+do Output.printInt(a);
+Outputはクラス名で、SymbolTableに存在しないため、静的メソッド呼び出しとして扱われる
+⽣成されるVMコード︓
+push local 0 // aをpush
+call Output.printInt 1 // 静的メソッド呼び出し（引数1つ）
+pop temp 0 // 戻り値を破棄
+2. メソッド呼び出し︓obj.method()
+field String str;
+do str.length();
+strはfield変数で、SymbolTableに存在するため、メソッド呼び出しとして扱われる
+⽣成されるVMコード︓
+push this 0 // str（field変数）をpush（オブジェクト参照）
+call String.length 1 // メソッド呼び出し（this + 引数0 = 合計1つ）
+pop temp 0 // 戻り値を破棄
+3. 関数呼び出し︓method()（同じクラス内）
+function void main() {
+ do helper(a);
+}
+function void helper(int x) {
+ // ...
+}
+helperは同じクラス内の関数で、function内から呼ぶため、thisは渡さない（functionは静的関数
+のため）
+⽣成されるVMコード︓
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+33 / 48
+push local 0 // aをpush
+call Main.helper 1 // 関数呼び出し（引数1つ）
+pop temp 0 // 戻り値を破棄
+注意︓ function内から呼ぶ場合とmethod内から呼ぶ場合の違い︓
+function内から呼ぶ場合︓thisを渡さない（functionは静的関数のため）
+method内から呼ぶ場合︓this（argument 0）を渡す（methodはインスタンスメソッドのため）
+constructor内から呼ぶ場合︓this（pointer 0）を渡す（コンストラクタ内でthisが設定されてい
+るため）
+判定の流れ︓
+1. 次のトークンが'.'の場合︓
+name1がSymbolTableに存在するかチェック
+存在する → メソッド呼び出し（オブジェクトのメソッド）
+存在しない → 静的メソッド呼び出しまたはコンストラクタ呼び出し
+2. 次のトークンが'('の場合︓
+関数呼び出し（同じクラス内）
+current_subroutine_kindに応じてthisを渡す
+compileTermの修正（Step11）
+Step11では、compileTermをオーバーライドして、メソッド呼び出しと関数呼び出しの処理を追加します︓
+def compileTerm(self):
+ """項を評価してスタックに結果を残す（Step11で拡張）"""
+ ttype = self.tokenizer.tokenType()
+
+ # ... (Step9の実装と同じ) ...
+
+ elif ttype == "IDENTIFIER":
+ name = self.tokenizer.identifier()
+ self.tokenizer.advance()
+
+ if self.tokenizer.tokenType() == "SYMBOL":
+ sym = self.tokenizer.symbol()
+ if sym == '[':
+ # 配列アクセス（Step9と同じ）
+ # ...
+ elif sym == '.':
+ # メソッド呼び出し（識別⼦は既に読み込まれている）
+ self.compileSubroutineCall(name) # nameを渡す
+ elif sym == '(':
+ # 関数呼び出し（識別⼦は既に読み込まれている）
+ self.compileSubroutineCall(name) # nameを渡す
+ else:
+ # 変数（Step9と同じ）
+ # ...
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+34 / 48
+Step 11のテストコード例
+以下は、Step 11で実装する機能をテストするためのtest.jackの例です︓
+// Step11 test: 関数呼び出しのコード⽣成
+// 3種類のサブルーチン呼び出しをテスト：
+// 1. 静的メソッド呼び出し：ClassName.method() - Output.printInt()
+// 2. メソッド呼び出し：obj.method() - str.length()（field変数のメソッド）
+// 3. 関数呼び出し：method() - helper()（同じクラス内の関数）
+class Main {
+ field String str; // メソッド呼び出しのテスト⽤
+
+ function void main() {
+ var int a;
+ let a = 2;
+
+ // 1. 静的メソッド呼び出し：ClassName.method()
+ // Outputはクラス名で、SymbolTableに存在しないため静的メソッド呼び出しとして扱われる
+ do Output.printInt(a);
+ do Output.println();
+
+ // 2. メソッド呼び出し：obj.method()
+ // strはfield変数で、SymbolTableに存在するためメソッド呼び出しとして扱われる
+ // （注：実際に動作するにはstrにオブジェクトを代入する必要があるが、Step11ではnewが未実装
+のため構文のみテスト）
+ do str.length();
+
+ // 3. 関数呼び出し：同じクラス内の関数
+ // helperは同じクラス内の関数で、function内から呼ぶためthisは渡さない（functionは静的
+関数のため）
+ do helper(a);
+
+ return;
+ }
+
+ // 同じクラス内の関数（関数呼び出しのテスト⽤）
+ function void helper(int x) {
+ do Output.printInt(x);
+ return;
+ }
+}
+このテストコードで確認できる内容︓
+1. 静的メソッド呼び出し（Output.printInt(a)）
+Outputはクラス名で、SymbolTableに存在しない
+静的メソッド呼び出しとして扱われる
+VMコード︓push local 0 → call Output.printInt 1 → pop temp 0
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+35 / 48
+2. メソッド呼び出し（str.length()）
+strはfield変数で、SymbolTableに存在する
+メソッド呼び出しとして扱われる
+オブジェクト参照（this 0）をpushしてからメソッドを呼び出す
+VMコード︓push this 0 → call String.length 1 → pop temp 0
+3. 関数呼び出し（helper(a)）
+helperは同じクラス内の関数
+function内から呼ぶため、this（argument 0）を引数として渡す
+VMコード︓push argument 0 → push local 0 → call Main.helper 2 → pop temp 0
+⽣成されるVMコード（test.vm）︓
+function Main.main 1
+push constant 2
+pop local 0
+push local 0
+call Output.printInt 1
+pop temp 0
+call Output.println 0
+pop temp 0
+push this 0
+call String.length 1
+pop temp 0
+push local 0
+call Main.helper 1
+pop temp 0
+push constant 0
+return
+function Main.helper 0
+push argument 0
+call Output.printInt 1
+pop temp 0
+push constant 0
+return
+確認ポイント︓
+call Output.printInt 1 → 静的メソッド呼び出し（引数1つ）
+push this 0 → call String.length 1 → メソッド呼び出し（オブジェクト参照 + 引数0 = 合計1
+つ）
+call Main.helper 1 → 関数呼び出し（引数1つ）
+注︓helper関数はint xを1つの引数として受け取るため、call Main.helper 1となる
+function内から呼ぶ場合、thisは渡さない（functionは静的関数のため）
+Step 12︓クラスとメソッドのコード⽣成
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+36 / 48
+学習⽬標
+このStepでは、クラスとメソッドのコード⽣成を実装します。これで、完全なJackコンパイラが完成しま
+す。
+1. コンストラクタのコード⽣成
+オブジェクトの割り当て（Memory.alloc）
+thisポインタの設定
+フィールド変数の初期化
+2. メソッドのコード⽣成
+thisポインタの設定（argument 0からpointer 0へ）
+フィールド変数のアクセス
+3. 関数のコード⽣成
+静的関数の処理
+4. サブルーチン呼び出しの完成
+コンストラクタ内からの呼び出し時のthisポインタの処理
+Memory.alloc と this ポインタの正体（Step12 を理解するために）
+メソッド・コンストラクタのコード⽣成において「Memory.alloc によるオブジェクト⽣成」と「this ポイ
+ンタの正体」を説明できるように、要点をまとめます。
+Jack OS とは何か
+Jack OS は、**Jack ⾔語で書かれた「最⼩限のソフトウェアライブラリ」**です。Jack プログラムが動くた
+めに必要な機能（メモリ確保、⽂字列操作、画⾯表⽰、キー⼊⼒など）を、⾔語仕様の外側で⽤意したもの
+です。
+項⽬ 普通の OS（Windows / Linux など） Jack OS
+規模 超巨⼤ 超⼩さい
+実装⾔語 C/C++/アセンブリ Jack
+実⾏環境 実機の CPU Hack 仮想マシン
+役割 何でもやる 最低限だけ
+👉 **「OS の教材⽤ミニチュア」**と考えるとよいです。CPU 命令でも VM 命令でもなく、ただの Jack プ
+ログラムですが、RAM を直接操作する書き⽅により、OS っぽい動きを実現しています。
+Jack OS が提供するもの（代表例）︓
+Memory … Memory.alloc / Memory.deAlloc（オブジェクト・配列⽤のメモリ確保・解放）
+String … String.new / String.appendChar など（⽂字列）
+Output … Output.printInt / Output.printString（画⾯出⼒）
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+37 / 48
+Keyboard … Keyboard.readChar など（キー⼊⼒）
+Memory.alloc とは何か
+Memory.alloc(size) は、Jack OS が提供するヒープメモリ確保⽤の関数です。
+size 個の 16ビットワード分の連続した RAM 領域を確保する
+確保できた 先頭アドレス（ベースアドレス）をスタックに push して返す
+C ⾔語で⾔うと malloc(size) に相当します
+つまり、**「オブジェクトや配列のためのメモリを動的に確保する OS 関数」**です。
+Memory.alloc の正体（どこに存在するか）
+Memory.alloc は「概念」ではなく「正体」としては、Jack OS の Memory クラスに含まれる関数です。
+CPU の命令ではない／VM の命令でもない
+→ Jack で書かれた OS ライブラリの⼀関数
+場所︓Memory.jack に function int alloc(int size) などとして定義される
+第12章「OS」 で、この中⾝を⾃分で実装する
+ヒープ管理の役割︓ オブジェクトや配列は ヒープ領域（Jack では RAM の 2048 番地以降）に置かれます。
+Memory.alloc はこのヒープの「次に空いている先頭」を進めながら、size ワード分を切り出し、その先頭
+アドレスを返します。
+👉 ⽐喩︓ヒープ＝倉庫、空き先頭＝「次に空いてる棚番号」、alloc(size)＝「size 個分の棚をまとめて
+確保して、その棚番号（アドレス）を返す」。
+⼀⾔で⾔うと︓
+Memory.alloc は「ヒープの空き領域を管理する OS の関数」であり、Jack で書かれた、ヒープを操
+作する普通のプログラムです。
+コンストラクタとは何か
+コンストラクタは、クラスのインスタンス（オブジェクト）を 新しく作るときに⼀度だけ呼ばれる 特殊なサ
+ブルーチンです。
+クラス名と同じ名前（例︓Point new）で、let obj = Point.new(10, 20); のように new で呼び
+出す
+役割︓①オブジェクトのためのメモリを確保する、②フィールドを初期化する、③this（そのオブジェ
+クトへの参照）を返す
+Jack では constructor キーワードで宣⾔する。戻り値は常に this（⾃分⾃⾝＝新しく作ったオブジ
+ェクト）
+どこで使われるか
+コンストラクタで必ず使われます。 上で述べた「①オブジェクトのためのメモリを確保する」ために、
+Memory.alloc が呼ばれます。
+例（field が 2 個のクラス）を Jack で書くと次のようになります︓
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+38 / 48
+class Point {
+ field int x, y;
+ constructor Point new(int ax, int ay) {
+ let x = ax;
+ let y = ay;
+ return this;
+ }
+}
+このコンストラクタは field が 2 個（x, y）あるので、コンパイラは次の VM コードを⽣成します︓
+push constant 2 // フィールド数
+call Memory.alloc 1 // 2ワード分のヒープを確保し、先頭アドレスを返す
+pop pointer 0 // this = 確保されたメモリの先頭
+2 → フィールド数
+Memory.alloc(2) → 2ワード分のヒープを確保
+pop pointer 0 → this を新しいオブジェクトの先頭アドレスに向ける
+これで this セグメントがオブジェクトの実体を指すようになります。
+この3⾏で起きていること（図だけ追えば理解できる完全版）
+「2 がどうなるのか」も含めて、最初から最後まで⼀本の流れで理解できるように、スタックの変化を図で
+追います。
+push constant 2
+call Memory.alloc 1
+pop pointer 0
+まず前提（これだけ覚えて）
+VM の鉄則
+1. スタックは「下が古く、上が新しい」
+2. call 命令は
+引数を スタックから pop
+関数を実⾏
+戻り値をスタックに push
+① push constant 2
+push constant 2
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+39 / 48
+意味︓ 「これから呼ぶ関数に、引数として 2 を渡す」
+スタック︓
+↑ top
++---+
+| 2 |
++---+
+② call Memory.alloc 1
+call Memory.alloc 1
+ここで起きること（超重要）
+A. 引数を取り出す
+size = pop() // size = 2
+スタック︓（空）
+B. Memory.alloc が実⾏される
+例として︓ヒープの 2048, 2049 が空いていた → 先頭アドレス 2048 を返す
+C. 戻り値を push
+push 2048
+call 終了時のスタック︓
+↑ top
++------+
+| 2048 |
++------+
+📌 2 はもう存在しない（引数として消費された）
+③ pop pointer 0
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+40 / 48
+pop pointer 0
+意味︓ 「スタックトップを THIS に設定する」
+実際に起きること︓
+THIS = pop() // THIS = 2048
+スタック︓（空）
+結果として何が完成した︖
+THIS の中⾝︓ THIS = 2048
+これ以降の this セグメント︓
+VM 実際の RAM
+this 0 RAM[2048]
+this 1 RAM[2049]
+👉 this が新しく作ったオブジェクトを指す
+全体を 1 枚で⾒ると
+(1) push constant 2
+ stack: [2]
+(2) call Memory.alloc 1
+ pop 2
+ push 2048
+ stack: [2048]
+(3) pop pointer 0
+ pop 2048
+ THIS = 2048
+ stack: []
+なぜこの形でないとダメなのか
+alloc の結果（アドレス）を
+this に設定しないと
+フィールド（this 0, this 1）がどこか分からない
+超短い⿊板まとめ
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+41 / 48
+push︓引数を積む
+call︓引数を消費し、結果を積む
+pop pointer 0︓this をその結果に合わせる
+教員向けワンフレーズ
+コンストラクタの最初の 3 ⾏は「オブジェクトを作り、this をそこに結びつける儀式」
+ここまで理解できていれば、VM・コンパイラ・OS の接続点はもう越えています。
+次に進むなら︓method 呼び出し時の push argument 0 / pop pointer 0、なぜ constructor だけ field 数を
+知っているのか、this / that の「整列」の本質、などの理解を深めていくとよいです。
+this ポインタの正体
+Memory.alloc が返すのは RAM のベースアドレスです。
+call Memory.alloc 1 // ベースアドレスがスタックに積まれる
+pop pointer 0 // pointer 0 (= THIS) に設定
+this ポインタの正体は、**「現在のオブジェクトの先頭アドレス（ヒープ上のベースアドレス）」**です。
+VM では pointer 0 がその値を保持し、this セグメントの基底として使われます。したがって︓
+this 0 → 1番⽬のフィールド
+this 1 → 2番⽬のフィールド
+という オブジェクト内部参照が成⽴します。メソッド呼び出し時には、呼び出し元がそのオブジェクトの先
+頭アドレスを argument 0 として渡し、メソッド内で push argument 0 / pop pointer 0 によって同じく
+「this = オブジェクトの先頭アドレス」が設定されます。
+出典（書籍内の説明箇所）
+『コンピュータシステムの理論と実装（Nand to Tetris）』
+第11章「コンパイラ II︓コード⽣成」
+11.1 コード⽣成、図 11-7 オブジェクトの⽣成、コンストラクタの VM コード⽣成の説明部分
+要約︓「OS 関数 Memory.alloc(size) は、指定されたサイズの空き RAM ブロックを探し、そ
+の開始アドレスを返す。コンパイラは constructor 内でこの関数を呼び、THIS をそのアドレス
+に設定する。」
+第12章（OS の実装）
+Memory.alloc / Memory.deAlloc の実装、フリーリストによるヒープ管理
+第11章では「どう使うかを理解すれば⼗分。中⾝は第12章で実装する」という⽴場です。
+⼀⾔でまとめると︓
+Memory.alloc とは、Jack OS が提供する「ヒープからメモリを確保し、その先頭アドレスを返す関
+数」で、コンストラクタが新しいオブジェクトを作るために必ず使う。
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+42 / 48
+実装の詳細
+1. コンストラクタのコード⽣成
+サブルーチンの処理
+重要な注意点︓ compileSubroutineとcompileSubroutineBodyは分離されています。
+compileSubroutineBody内でfunctionコマンドと初期化コードを出⼒します。
+def compileSubroutine(self):
+ """<subroutineDec> ::= ('constructor' | 'function' | 'method') <returnType>
+<subroutineName> '(' <parameterList> ')' <subroutineBody>"""
+ self.symbol_table.startSubroutine()
+ self.current_subroutine_kind = self.tokenizer.keyword()
+ self.tokenizer.advance()
+ # メソッドの場合、thisを引数0として定義
+ if self.current_subroutine_kind == "method":
+ self.symbol_table.define("this", self.current_class_name, "arg")
+ # <returnType>
+ self._getType() # 型を取得（キーワードまたはクラス名）
+ self.tokenizer.advance()
+ # <subroutineName>
+ self.current_subroutine_name = self.tokenizer.identifier()
+ self.tokenizer.advance()
+ # '('
+ self.tokenizer.advance()
+ # <parameterList>
+ self.compileParameterList()
+ # ')'
+ self.tokenizer.advance()
+ # <subroutineBody>
+ self.compileSubroutineBody()
+def compileSubroutineBody(self):
+ """<subroutineBody> ::= '{' <varDec>* <statements> '}'"""
+ # '{'
+ self.tokenizer.advance()
+ # <varDec>*
+ n_locals = 0
+ while (self.tokenizer.tokenType() == "KEYWORD" and
+ self.tokenizer.keyword() == "var"):
+ n_locals += self.compileVarDec()
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+43 / 48
+ # function コマンド
+ full_name = f"{self.current_class_name}.{self.current_subroutine_name}"
+ self.vm_writer.writeFunction(full_name, n_locals)
+ # コンストラクタの場合、オブジェクトを割り当て
+ if self.current_subroutine_kind == "constructor":
+ n_fields = self.symbol_table.varCount("field")
+ self.vm_writer.writePush("constant", n_fields)
+ self.vm_writer.writeCall("Memory.alloc", 1)
+ self.vm_writer.writePop("pointer", 0)
+ # メソッドの場合、thisを設定
+ elif self.current_subroutine_kind == "method":
+ self.vm_writer.writePush("argument", 0)
+ self.vm_writer.writePop("pointer", 0)
+ # <statements>
+ self.compileStatements()
+ # '}'
+ self.tokenizer.advance()
+重要なポイント︓
+_getType()メソッドを使⽤して型を取得する（KEYWORDまたはIDENTIFIERをチェック）
+compileSubroutineBody内でfunctionコマンドを出⼒する
+コンストラクタでは、フィールド変数の数を数えてMemory.allocを呼び出す
+メソッドでは、argument 0（thisポインタ）をpointer 0に設定する
+2. 型の取得メソッド
+_getType()メソッドの実装
+重要な注意点︓ 型はKEYWORD（int, char, boolean, void）またはIDENTIFIER（クラス名）のいずれかで
+す。このメソッドはStep9で実装されます。
+def _getType(self) -> str:
+ """型を取得"""
+ ttype = self.tokenizer.tokenType()
+ if ttype == "KEYWORD":
+ return self.tokenizer.keyword()
+ elif ttype == "IDENTIFIER":
+ return self.tokenizer.identifier()
+ else:
+ raise ValueError(f"Expected type (KEYWORD or IDENTIFIER), got {ttype}")
+3. フィールド変数のアクセス
+フィールド変数の処理
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+44 / 48
+def _kindToSegment(self, kind: str) -> str:
+ """変数の種類をVMセグメントに変換"""
+ if kind == "static":
+ return "static"
+ elif kind == "field":
+ return "this"
+ elif kind == "arg":
+ return "argument"
+ elif kind == "var":
+ return "local"
+ return None
+重要なポイント︓
+field変数はthisセグメントに配置される
+thisセグメントはpointer 0で参照される
+Step 12のテストコード例
+以下は、Step 12で実装する機能をテストするためのtest.jackの例です︓
+// Step12 test: クラスとメソッドのコード⽣成
+// 完全なJackコンパイラのテストコード
+// 1. コンストラクタのコード⽣成（オブジェクトの割り当て、thisポインタの設定、フィールド変数の初期化）
+// 2. メソッドのコード⽣成（thisポインタの設定、フィールド変数のアクセス、メソッド内からのサブルーチン呼び出
+し）
+// 3. 関数のコード⽣成（静的関数の処理、関数内からのサブルーチン呼び出し）
+// 4. サブルーチン呼び出しの完成（コンストラクタ内からの呼び出し時のthisポインタの処理）
+class Main {
+ field int x;
+ field int y;
+
+ // コンストラクタ：オブジェクトの割り当て、thisポインタの設定、フィールド変数の初期化
+ constructor Main new(int ax, int ay) {
+ let x = ax;
+ let y = ay;
+ // コンストラクタ内から同じクラスのメソッドを呼ぶ（thisポインタ（pointer 0）を渡す）
+ do printInfo();
+ return this;
+ }
+
+ // メソッド：thisポインタの設定、フィールド変数のアクセス
+ method int getX() {
+ return x;
+ }
+
+ method int getY() {
+ return y;
+ }
+
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+45 / 48
+ // メソッド：メソッド内から同じクラスのメソッドを呼ぶ（thisポインタ（argument 0）を渡す）
+ method void printInfo() {
+ var int sum;
+ let sum = getX();
+ let sum = sum + getY();
+ do Output.printInt(sum);
+ return;
+ }
+
+ // 静的関数：静的関数の処理、関数内からのサブルーチン呼び出し
+ function void staticHelper(int val) {
+ do Output.printInt(val);
+ return;
+ }
+
+ // エントリーポイント：main関数
+ function void main() {
+ var Main obj;
+ var int result;
+
+ // コンストラクタ呼び出し（new）
+ let obj = Main.new(10, 20);
+
+ // メソッド呼び出し（オブジェクトのメソッド）
+ let result = obj.getX();
+ do Output.printInt(result);
+
+ // 静的関数呼び出し
+ do Main.staticHelper(100);
+
+ return;
+ }
+}
+このテストコードで確認できる内容︓
+1. コンストラクタのコード⽣成（Main.new）
+オブジェクトの割り当て︓push constant 2 → call Memory.alloc 1 → pop pointer 0
+thisポインタの設定︓pop pointer 0（Memory.allocの戻り値をpointer 0に設定）
+フィールド変数の初期化︓push argument 0 → pop this 0、push argument 1 → pop this
+1
+コンストラクタ内からのサブルーチン呼び出し︓push pointer 0 → call Main.printInfo
+1（thisポインタ（pointer 0）を渡す）
+2. メソッドのコード⽣成（getX、getY、printInfo）
+thisポインタの設定︓push argument 0 → pop pointer 0（メソッドの引数0がthisポイン
+タ）
+フィールド変数のアクセス︓push this 0、push this 1（thisセグメントからフィールド変
+数を読み取る）
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+46 / 48
+メソッド内からのサブルーチン呼び出し︓push argument 0 → call Main.getX 1（thisポイ
+ンタ（argument 0）を渡す）
+3. 関数のコード⽣成（staticHelper、main）
+静的関数の処理︓functionコマンドのみ（thisポインタの設定なし）
+関数内からのサブルーチン呼び出し︓call Main.staticHelper 1（thisを渡さない）
+4. サブルーチン呼び出しの完成
+コンストラクタ内からの呼び出し︓push pointer 0 → call Main.printInfo 1
+メソッド内からの呼び出し︓push argument 0 → call Main.getX 1
+関数内からの呼び出し︓call Main.staticHelper 1（thisを渡さない）
+⽣成されるVMコード（test.vm）の主要部分︓
+// コンストラクタ：オブジェクトの割り当てとthisポインタの設定
+function Main.new 0
+push constant 2 // フィールド変数の数（x, y）
+call Memory.alloc 1 // オブジェクトを割り当て
+pop pointer 0 // thisポインタを設定
+push argument 0
+pop this 0 // x = ax
+push argument 1
+pop this 1 // y = ay
+push pointer 0 // コンストラクタ内から呼ぶ場合、this（pointer 0）を渡す
+call Main.printInfo 1
+pop temp 0
+push pointer 0 // return this
+return
+// メソッド：thisポインタの設定とフィールド変数のアクセス
+function Main.getX 0
+push argument 0 // thisポインタを取得
+pop pointer 0 // thisポインタを設定
+push this 0 // フィールド変数xを読み取る
+return
+// メソッド内からのサブルーチン呼び出し
+function Main.printInfo 1
+push argument 0
+pop pointer 0
+push argument 0 // メソッド内から呼ぶ場合、this（argument 0）を渡す
+call Main.getX 1
+pop local 0
+push local 0
+push argument 0 // メソッド内から呼ぶ場合、this（argument 0）を渡す
+call Main.getY 1
+add
+pop local 0
+push local 0
+call Output.printInt 1
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+47 / 48
+pop temp 0
+push constant 0
+return
+// 静的関数：thisポインタの設定なし
+function Main.staticHelper 0
+push argument 0
+call Output.printInt 1
+pop temp 0
+push constant 0
+return
+// main関数：コンストラクタ呼び出し、メソッド呼び出し、静的関数呼び出し
+function Main.main 2
+push constant 10
+push constant 20
+call Main.new 2 // コンストラクタ呼び出し
+pop local 0
+push local 0 // オブジェクト参照をpush
+call Main.getX 1 // メソッド呼び出し
+pop local 1
+push local 1
+call Output.printInt 1
+pop temp 0
+push constant 100
+call Main.staticHelper 1 // 静的関数呼び出し（thisを渡さない）
+pop temp 0
+push constant 0
+return
+確認ポイント︓
+コンストラクタ︓push constant 2 → call Memory.alloc 1 → pop pointer 0（オブジェクトの割
+り当てとthisポインタの設定）
+メソッド︓push argument 0 → pop pointer 0（thisポインタの設定）
+関数︓thisポインタの設定なし（静的関数のため）
+コンストラクタ内からの呼び出し︓push pointer 0 → call Main.printInfo 1（thisポインタ
+（pointer 0）を渡す）
+メソッド内からの呼び出し︓push argument 0 → call Main.getX 1（thisポインタ（argument
+0）を渡す）
+関数内からの呼び出し︓call Main.staticHelper 1（thisを渡さない）
+まとめ
+パート2（コード⽣成）では、以下の機能を実装しました︓
+1. VMWriter︓VMコードの出⼒
+2. SymbolTable︓変数の情報管理
+3. 式のコード⽣成︓式の評価とVMコード⽣成
+4. ⽂のコード⽣成︓let⽂、if⽂、while⽂のVMコード⽣成
+2_教授詳細内容説明_コード⽣成_学⽣⽤.md 2026-01-28
+48 / 48
+5. 関数呼び出しのコード⽣成︓do⽂、return⽂、サブルーチン呼び出し
+6. クラスとメソッドのコード⽣成︓コンストラクタ、メソッド、フィールド変数
+次のパート3（最適化・テスト）では、⽣成されたVMコードを最適化し、テストを⾏います。

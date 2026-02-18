@@ -1,4 +1,4 @@
-function Point.new 0
+function Main.new 0
 push constant 2
 call Memory.alloc 1
 pop pointer 0
@@ -7,14 +7,55 @@ pop this 0
 push argument 1
 pop this 1
 push pointer 0
+call Main.printInfo 1
+pop temp 0
+push pointer 0
 return
-function Point.getX 0
+function Main.getX 0
 push argument 0
 pop pointer 0
 push this 0
 return
-function Point.getY 0
+function Main.getY 0
 push argument 0
 pop pointer 0
 push this 1
+return
+function Main.printInfo 1
+push argument 0
+pop pointer 0
+push argument 0
+call Main.getX 1
+pop local 0
+push local 0
+push argument 0
+call Main.getY 1
+add
+pop local 0
+push local 0
+call Output.printInt 1
+pop temp 0
+push constant 0
+return
+function Main.staticHelper 0
+push argument 0
+call Output.printInt 1
+pop temp 0
+push constant 0
+return
+function Main.main 2
+push constant 10
+push constant 20
+call Main.new 2
+pop local 0
+push local 0
+call Main.getX 1
+pop local 1
+push local 1
+call Output.printInt 1
+pop temp 0
+push constant 100
+call Main.staticHelper 1
+pop temp 0
+push constant 0
 return

@@ -1,7 +1,7 @@
 # test_vm_write.py
 import os
 from pathlib import Path
-from vm_writer_answer import VMWriter  
+from vm_writer_skeleton import VMWriter
 
 def main():
     # step8ディレクトリ内にdemo.vmを出力

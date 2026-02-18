@@ -21,16 +21,16 @@ class JackTokenizer:
             input_path: 入力Jackファイルのパス
         """
         # TODO: ファイルを読み込んで self.source に保存
-        # with open(input_path, "r", encoding="utf-8") as f:
-        #     self.source = f.read()
+        with open(input_path, "r", encoding="utf-8") as f:
+            self.source = f.read()
         
         # TODO: self._tokenize() を呼び出してトークン列を生成
-        # self.tokens = self._tokenize(self.source)
+        self.tokens = self._tokenize(self.source)
         
         # TODO: self.index と self.current を初期化
-        # self.index = -1
-        # self.current = None
-        pass
+        self.index = -1
+        self.current = None
+    
 
     def _tokenize(self, text: str):
         """
@@ -50,38 +50,38 @@ class JackTokenizer:
             c = text[i]  # 現在の文字
             
             # TODO: 1. 空白をスキップ
-            # if c.isspace():
-            #     i += 1
-            #     continue
+            if c.isspace():
+                i += 1
+                continue
             
             # TODO: 2. 記号を1文字トークンとして認識
-            # if c in SYMBOLS:
-            #     tokens.append(("SYMBOL", c))
-            #     i += 1
-            #     continue
+            if c in SYMBOLS:
+                tokens.append(("SYMBOL", c))
+                i += 1
+                continue
             
             # TODO: 3. 数字の連続を INT_CONST として認識
-            # if c.isdigit():
-            #     j = i
-            #     while j < n and text[j].isdigit():
-            #         j += 1
-            #     val = int(text[i:j])
-            #     tokens.append(("INT_CONST", val))
-            #     i = j
-            #     continue
+            if c.isdigit():
+                j = i
+                while j < n and text[j].isdigit():
+                    j += 1
+                val = int(text[i:j])
+                tokens.append(("INT_CONST", val))
+                i = j
+                continue
             
             # TODO: 4. 英字または '_' から始まる連続を KEYWORD または IDENTIFIER として認識
-            # if c.isalpha() or c == "_":
-            #     j = i
-            #     while j < n and (text[j].isalnum() or text[j] == "_"):
-            #         j += 1
-            #     word = text[i:j]
-            #     if word in KEYWORDS:
-            #         tokens.append(("KEYWORD", word))
-            #     else:
-            #         tokens.append(("IDENTIFIER", word))
-            #     i = j
-            #     continue
+            if c.isalpha() or c == "_":
+                j = i
+                while j < n and (text[j].isalnum() or text[j] == "_"):
+                    j += 1
+                word = text[i:j]
+                if word in KEYWORDS:
+                    tokens.append(("KEYWORD", word))
+                else:
+                    tokens.append(("IDENTIFIER", word))
+                i = j
+                continue
             
             # ここに来たら不正な文字
             raise ValueError(f"Unexpected character {c!r} at position {i}")
@@ -97,19 +97,19 @@ class JackTokenizer:
             False: トークンがなくなった
         """
         # TODO: self.index と self.tokens の長さから判定
-        # return self.index + 1 < len(self.tokens)
-        pass
+        return self.index + 1 < len(self.tokens)
+        
 
     def advance(self):
         """
         次のトークンに進む
         """
         # TODO: self.index を1つ進めて self.current を更新
-        # if not self.hasMoreTokens():
-        #     raise StopIteration("No more tokens")
-        # self.index += 1
-        # self.current = self.tokens[self.index]
-        pass
+        if not self.hasMoreTokens():
+            raise StopIteration("No more tokens")
+        self.index += 1
+        self.current = self.tokens[self.index]
+        
 
     def tokenType(self) -> str:
         """
@@ -119,10 +119,10 @@ class JackTokenizer:
             "KEYWORD", "SYMBOL", "IDENTIFIER", "INT_CONST", "STRING_CONST" のいずれか
         """
         # TODO: self.current[0] を返す（エラーチェックも含む）
-        # if self.current is None:
-        #     raise RuntimeError("No current token, call advance() first")
-        # return self.current[0]
-        pass
+        if self.current is None:
+            raise RuntimeError("No current token, call advance() first")
+        return self.current[0]
+        
 
     def keyword(self) -> str:
         """
@@ -132,11 +132,11 @@ class JackTokenizer:
             キーワードの文字列
         """
         # TODO: トークンタイプがKEYWORDであることを確認して、値を返す
-        # ttype, val = self.current
-        # if ttype != "KEYWORD":
-        #     raise RuntimeError("Current token is not a keyword")
-        # return val
-        pass
+        ttype, val = self.current
+        if ttype != "KEYWORD":
+            raise RuntimeError("Current token is not a keyword")
+        return val
+        
 
     def symbol(self) -> str:
         """
@@ -146,11 +146,11 @@ class JackTokenizer:
             記号の文字列
         """
         # TODO: トークンタイプがSYMBOLであることを確認して、値を返す
-        # ttype, val = self.current
-        # if ttype != "SYMBOL":
-        #     raise RuntimeError("Current token is not a symbol")
-        # return val
-        pass
+        ttype, val = self.current
+        if ttype != "SYMBOL":
+            raise RuntimeError("Current token is not a symbol")
+        return val
+        
 
     def identifier(self) -> str:
         """
@@ -160,11 +160,11 @@ class JackTokenizer:
             識別子の文字列
         """
         # TODO: トークンタイプがIDENTIFIERであることを確認して、値を返す
-        # ttype, val = self.current
-        # if ttype != "IDENTIFIER":
-        #     raise RuntimeError("Current token is not an identifier")
-        # return val
-        pass
+        ttype, val = self.current
+        if ttype != "IDENTIFIER":
+            raise RuntimeError("Current token is not an identifier")
+        return val
+        
 
     def intVal(self) -> int:
         """
@@ -174,11 +174,11 @@ class JackTokenizer:
             整数値
         """
         # TODO: トークンタイプがINT_CONSTであることを確認して、値を返す
-        # ttype, val = self.current
-        # if ttype != "INT_CONST":
-        #     raise RuntimeError("Current token is not an int constant")
-        # return val
-        pass
+        ttype, val = self.current
+        if ttype != "INT_CONST":
+            raise RuntimeError("Current token is not an int constant")
+        return val
+        
 
     def stringVal(self) -> str:
         """
@@ -188,11 +188,11 @@ class JackTokenizer:
             文字列値
         """
         # TODO: トークンタイプがSTRING_CONSTであることを確認して、値を返す
-        # ttype, val = self.current
-        # if ttype != "STRING_CONST":
-        #     raise RuntimeError("Current token is not a string constant")
-        # return val
-        pass
+        ttype, val = self.current
+        if ttype != "STRING_CONST":
+            raise RuntimeError("Current token is not a string constant")
+        return val
+        
 
 
 def write_tokens_xml(tokenizer: JackTokenizer, output_path: str):
@@ -214,36 +214,36 @@ def write_tokens_xml(tokenizer: JackTokenizer, output_path: str):
             エスケープされた文字列
         """
         # TODO: &, <, > を XML 用にエスケープ
-        # return (
-        #     s.replace("&", "&amp;")
-        #      .replace("<", "&lt;")
-        #      .replace(">", "&gt;")
-        # )
-        pass
+        return (
+            s.replace("&", "&amp;")
+             .replace("<", "&lt;")
+             .replace(">", "&gt;")
+        )
+        
 
     # TODO: ファイルを開いてXMLを出力
-    # with open(output_path, "w", encoding="utf-8") as out:
-    #     out.write("<tokens>\n")
-    #     while tokenizer.hasMoreTokens():
-    #         tokenizer.advance()
-    #         ttype = tokenizer.tokenType()
-    #         if ttype == "KEYWORD":
-    #             val = tokenizer.keyword()
-    #             out.write(f"<keyword> {val} </keyword>\n")
-    #         elif ttype == "SYMBOL":
-    #             val = escape(tokenizer.symbol())
-    #             out.write(f"<symbol> {val} </symbol>\n")
-    #         elif ttype == "IDENTIFIER":
-    #             val = tokenizer.identifier()
-    #             out.write(f"<identifier> {val} </identifier>\n")
-    #         elif ttype == "INT_CONST":
-    #             val = tokenizer.intVal()
-    #             out.write(f"<integerConstant> {val} </integerConstant>\n")
-    #         elif ttype == "STRING_CONST":
-    #             val = tokenizer.stringVal()
-    #             out.write(f"<stringConstant> {val} </stringConstant>\n")
-    #     out.write("</tokens>\n")
-    pass
+    with open(output_path, "w", encoding="utf-8") as out:
+        out.write("<tokens>\n")
+        while tokenizer.hasMoreTokens():
+            tokenizer.advance()
+            ttype = tokenizer.tokenType()
+            if ttype == "KEYWORD":
+                val = tokenizer.keyword()
+                out.write(f"<keyword> {val} </keyword>\n")
+            elif ttype == "SYMBOL":
+                val = escape(tokenizer.symbol())
+                out.write(f"<symbol> {val} </symbol>\n")
+            elif ttype == "IDENTIFIER":
+                val = tokenizer.identifier()
+                out.write(f"<identifier> {val} </identifier>\n")
+            elif ttype == "INT_CONST":
+                val = tokenizer.intVal()
+                out.write(f"<integerConstant> {val} </integerConstant>\n")
+            elif ttype == "STRING_CONST":
+                val = tokenizer.stringVal()
+                out.write(f"<stringConstant> {val} </stringConstant>\n")
+        out.write("</tokens>\n")
+    
 
 
 if __name__ == "__main__":

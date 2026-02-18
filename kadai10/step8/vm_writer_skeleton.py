@@ -6,119 +6,50 @@ VMコードを出力するためのクラス
 
 class VMWriter:
     def __init__(self, output_path: str):
-        """
-        VMWriterを初期化する
-        
-        Args:
-            output_path: 出力VMファイルのパス
-        """
-        # TODO: ファイルを開く
-        # ヒント: self.out = open(output_path, "w", encoding="utf-8")
-        pass
+        """VMWriterを初期化する"""
+        self.out = open(output_path, "w", encoding="utf-8")
 
     def writePush(self, segment: str, index: int):
-        """
-        push segment index を出力
-        
-        Args:
-            segment: セグメント名（constant, local, argument, this, that, temp, static, pointer）
-            index: インデックス
-        """
-        # TODO: "push {segment} {index}" を出力
-        # ヒント: self.out.write(f"push {segment} {index}\n")
-        pass
+        """push segment index を出力"""
+        self.out.write(f"push {segment} {index}\n")
 
     def writePop(self, segment: str, index: int):
         """
         pop segment index を出力
-        
-        Args:
-            segment: セグメント名
-            index: インデックス
+        【ここを埋めてください】"pop {segment} {index}\n" をファイルに書き出す
         """
-        # TODO: "pop {segment} {index}" を出力
-        # ヒント: self.out.write(f"pop {segment} {index}\n")
-        pass
+        # TODO: pop 命令を書き出す
+        self.out.write(f"pop {segment} {index}\n")
+        # raise NotImplementedError("TODO: writePop を実装してください")
 
     def writeArithmetic(self, command: str):
-        """
-        算術・論理コマンドを出力
-        
-        Args:
-            command: コマンド名（add, sub, neg, eq, gt, lt, and, or, not）
-        """
-        # TODO: "{command}" を出力
-        # ヒント: self.out.write(f"{command}\n")
-        pass
+        """算術・論理コマンドを出力"""
+        self.out.write(f"{command}\n")
 
     def writeLabel(self, label: str):
-        """
-        label コマンドを出力
-        
-        Args:
-            label: ラベル名
-        """
-        # TODO: "label {label}" を出力
-        # ヒント: self.out.write(f"label {label}\n")
-        pass
+        """label コマンドを出力"""
+        self.out.write(f"label {label}\n")
 
     def writeGoto(self, label: str):
-        """
-        goto コマンドを出力
-        
-        Args:
-            label: ラベル名
-        """
-        # TODO: "goto {label}" を出力
-        # ヒント: self.out.write(f"goto {label}\n")
-        pass
+        """goto コマンドを出力"""
+        self.out.write(f"goto {label}\n")
 
     def writeIf(self, label: str):
-        """
-        if-goto コマンドを出力
-        
-        Args:
-            label: ラベル名
-        """
-        # TODO: "if-goto {label}" を出力
-        # ヒント: self.out.write(f"if-goto {label}\n")
-        pass
+        """if-goto コマンドを出力"""
+        self.out.write(f"if-goto {label}\n")
 
     def writeCall(self, name: str, nArgs: int):
-        """
-        call コマンドを出力
-        
-        Args:
-            name: 関数名（クラス名.関数名）
-            nArgs: 引数の数
-        """
-        # TODO: "call {name} {nArgs}" を出力
-        # ヒント: self.out.write(f"call {name} {nArgs}\n")
-        pass
+        """call コマンドを出力"""
+        self.out.write(f"call {name} {nArgs}\n")
 
     def writeFunction(self, name: str, nLocals: int):
-        """
-        function コマンドを出力
-        
-        Args:
-            name: 関数名（クラス名.関数名）
-            nLocals: ローカル変数の数
-        """
-        # TODO: "function {name} {nLocals}" を出力
-        # ヒント: self.out.write(f"function {name} {nLocals}\n")
-        pass
+        """function コマンドを出力"""
+        self.out.write(f"function {name} {nLocals}\n")
 
     def writeReturn(self):
-        """
-        return コマンドを出力
-        """
-        # TODO: "return" を出力
-        # ヒント: self.out.write("return\n")
-        pass
+        """return コマンドを出力"""
+        self.out.write("return\n")
 
     def close(self):
         """ファイルを閉じる"""
-        # TODO: ファイルを閉じる
-        # ヒント: self.out.close()
-        pass
-
+        self.out.close()

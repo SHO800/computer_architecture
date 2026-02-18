@@ -16,114 +16,49 @@ class SymbolTable:
         self.counts = {"static": 0, "field": 0, "arg": 0, "var": 0}  # 各種類の変数の数
 
     def startSubroutine(self):
-        """
-        サブルーチンスコープを開始（arg, var をクリア）
-        """
-        # TODO: サブルーチンスコープをクリア
-        # ヒント:
-        #   self.subroutine_table = {}  # arg, var をクリア
-        #   self.counts["arg"] = 0  # arg のカウンタをリセット
-        #   self.counts["var"] = 0  # var のカウンタをリセット
-        pass
+        """サブルーチンスコープを開始（arg, var をクリア）"""
+        self.subroutine_table = {}
+        self.counts["arg"] = 0
+        self.counts["var"] = 0
 
     def define(self, name: str, type: str, kind: str):
-        """
-        変数を定義
-        
-        Args:
-            name: 変数名
-            type: 変数の型
-            kind: 変数の種類（static, field, arg, var）
-        """
-        # TODO:
-        # 1. 現在のインデックスを取得
-        #    ヒント: index = self.counts[kind]
-        
-        # 2. 適切なテーブルに追加
-        #    ヒント:
-        #       if kind in ["static", "field"]:
-        #           self.class_table[name] = (type, kind, index)
-        #       else:  # arg, var
-        #           self.subroutine_table[name] = (type, kind, index)
-        
-        # 3. カウンタを増やす
-        #    ヒント: self.counts[kind] += 1
-        pass
+        """変数を定義"""
+        index = self.counts[kind]
+        if kind in ["static", "field"]:
+            self.class_table[name] = (type, kind, index)
+        else:
+            self.subroutine_table[name] = (type, kind, index)
+        self.counts[kind] += 1
 
     def varCount(self, kind: str) -> int:
         """
         指定された種類の変数の数を返す
-        
-        Args:
-            kind: 変数の種類
-            
-        Returns:
-            変数の数
+        【ここを埋めてください】counts 辞書から kind に対応する数を return する
         """
-        # TODO: self.counts[kind] を返す
-        # ヒント: return self.counts[kind]
-        pass
+        # TODO: counts 辞書から kind に対応する数を返す
+        return self.counts[kind]
+        # raise NotImplementedError("TODO: varCount を実装してください")
 
     def kindOf(self, name: str) -> str:
-        """
-        変数の種類を返す
-        
-        Args:
-            name: 変数名
-            
-        Returns:
-            変数の種類（static, field, arg, var, None）
-        """
-        # TODO:
-        # 1. サブルーチンスコープから検索
-        #    ヒント:
-        #       if name in self.subroutine_table:
-        #           return self.subroutine_table[name][1]  # (type, kind, index) の kind
-        
-        # 2. クラススコープから検索
-        #    ヒント:
-        #       if name in self.class_table:
-        #           return self.class_table[name][1]
-        
-        # 3. 見つからなければ None を返す
-        #    ヒント: return None
-        pass
+        """変数の種類を返す（サブルーチン→クラスの順で検索）"""
+        if name in self.subroutine_table:
+            return self.subroutine_table[name][1]
+        if name in self.class_table:
+            return self.class_table[name][1]
+        return None
 
     def typeOf(self, name: str) -> str:
-        """
-        変数の型を返す
-        
-        Args:
-            name: 変数名
-            
-        Returns:
-            変数の型
-        """
-        # TODO: kindOf() と同様に検索して型を返す
-        # ヒント:
-        #   if name in self.subroutine_table:
-        #       return self.subroutine_table[name][0]  # (type, kind, index) の type
-        #   if name in self.class_table:
-        #       return self.class_table[name][0]
-        #   return None
-        pass
+        """変数の型を返す"""
+        if name in self.subroutine_table:
+            return self.subroutine_table[name][0]
+        if name in self.class_table:
+            return self.class_table[name][0]
+        return None
 
     def indexOf(self, name: str) -> int:
-        """
-        変数のインデックスを返す
-        
-        Args:
-            name: 変数名
-            
-        Returns:
-            変数のインデックス（見つからなければ -1）
-        """
-        # TODO: kindOf() と同様に検索してインデックスを返す
-        # ヒント:
-        #   if name in self.subroutine_table:
-        #       return self.subroutine_table[name][2]  # (type, kind, index) の index
-        #   if name in self.class_table:
-        #       return self.class_table[name][2]
-        #   return -1
-        pass
-
+        """変数のインデックスを返す"""
+        if name in self.subroutine_table:
+            return self.subroutine_table[name][2]
+        if name in self.class_table:
+            return self.class_table[name][2]
+        return -1

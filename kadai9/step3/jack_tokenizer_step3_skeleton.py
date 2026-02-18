@@ -4,7 +4,12 @@ Step3: 字句解析の完成（文字列定数の処理）
 """
 
 import sys
-from step2.jack_tokenizer_step2_answer import JackTokenizerStep2, write_tokens_xml, KEYWORDS, SYMBOLS
+import os
+from pathlib import Path
+# step1のモジュールをインポートできるようにパスを追加
+step1_dir = Path(__file__).parent.parent / "step2"
+sys.path.insert(0, str(step1_dir))
+from jack_tokenizer_step2_skeleton import JackTokenizerStep2, write_tokens_xml, KEYWORDS, SYMBOLS
 
 
 class JackTokenizerStep3(JackTokenizerStep2):
@@ -26,22 +31,22 @@ class JackTokenizerStep3(JackTokenizerStep2):
                 continue
 
             # TODO: 文字列定数 "...." の処理
-            # if c == '"':
-            #     j = i + 1  # 開始の '"' をスキップ
-            #     while j < n and text[j] != '"':
-            #         # エスケープシーケンスを処理（\" や \\）
-            #         if text[j] == '\\' and j + 1 < n:
-            #             j += 2  # エスケープ文字をスキップ
-            #         else:
-            #             j += 1
-            #     if j >= n:
-            #         raise ValueError("Unterminated string constant")
-            #     val = text[i+1:j]  # 開始と終了の '"' を除く
-            #     # エスケープシーケンスの処理
-            #     val = val.replace('\\"', '"').replace('\\\\', '\\')
-            #     tokens.append(("STRING_CONST", val))
-            #     i = j + 1  # 終了の '"' もスキップ
-            #     continue
+            if c == '"':
+                j = i + 1  # 開始の '"' をスキップ
+                while j < n and text[j] != '"':
+                    # エスケープシーケンスを処理（\" や \\）
+                    if text[j] == '\\' and j + 1 < n:
+                        j += 2  # エスケープ文字をスキップ
+                    else:
+                        j += 1
+                if j >= n:
+                    raise ValueError("Unterminated string constant")
+                val = text[i+1:j]  # 開始と終了の '"' を除く
+                # エスケープシーケンスの処理
+                val = val.replace('\\"', '"').replace('\\\\', '\\')
+                tokens.append(("STRING_CONST", val))
+                i = j + 1  # 終了の '"' もスキップ
+                continue
 
             # 記号
             if c in SYMBOLS:
